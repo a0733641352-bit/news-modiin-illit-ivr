@@ -75,7 +75,7 @@ async function discoverArchive() {
   const apiSet = new Set();
   const hintSet = new Set();
   const patterns = [
-    /["'`]((?:https?:\/\/[^"'`\s]+)?\/(?:api|graphql|wp-json|v[0-9]+)\/[A-Za-z0-9_./?=&%-]{2,})["'`]/gi,
+    /(?:https?:\\/\\/[^\"'`\\s]+)?\\/(?:api|graphql|wp-json|v[0-9]+)\\/[^\"'`\\s]{2,}/gi,
     /https?:\/\/[^"'\s<>]+(?:supabase\.co|firebaseio\.com|firebasedatabase\.app|appwrite\.io)[^"'\s<>]*/gi
   ];
   for (const scriptUrl of report.scriptFiles) {
@@ -86,7 +86,7 @@ async function discoverArchive() {
         pattern.lastIndex = 0;
         let match;
         while ((match = pattern.exec(source)) !== null) {
-          const candidate = match[1] || match[0];
+          const candidate = match[0];
           try { apiSet.add(new URL(candidate, BASE).href); } catch {}
         }
       }
