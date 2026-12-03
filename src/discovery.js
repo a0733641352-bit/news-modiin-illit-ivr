@@ -75,7 +75,7 @@ async function discoverArchive() {
   const apiSet = new Set();
   const hintSet = new Set();
   const patterns = [
-    /(?:https?:\\/\\/[^\"'`\\s]+)?\\/(?:api|graphql|wp-json|v[0-9]+)\\/[^\"'`\\s]{2,}/gi,
+    /(?:https?:\/\/[^"'\s]+)?\/(?:api|graphql|wp-json|v[0-9]+)\/[^"'\s]{2,}/gi,
     /https?:\/\/[^"'\s<>]+(?:supabase\.co|firebaseio\.com|firebasedatabase\.app|appwrite\.io)[^"'\s<>]*/gi
   ];
   for (const scriptUrl of report.scriptFiles) {
