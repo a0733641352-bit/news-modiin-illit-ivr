@@ -6,7 +6,7 @@ const clean = value => String(value || "").replace(/\s+/g, " ").trim();
 
 async function get(url) {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(12000), redirect: "follow" });
-  if (!response.ok) throw new Error(\`HTTP \${response.status} for \${url}\`);
+  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
   return { response, text: await response.text() };
 }
 
@@ -14,7 +14,7 @@ async function discoverArchive() {
   const report = { source: BASE, checkedAt: new Date().toISOString(), robots: null, sitemaps: [], sitemapUrls: [], scriptFiles: [], apiCandidates: [], errors: [] };
   let home;
   try { home = await get(BASE); }
-  catch (error) { report.errors.push(\`Homepage: \${error.message}\`); return report; }
+  catch (error) { report.errors.push(`Homepage: ${error.message}`); return report; }
 
   const $ = cheerio.load(home.text);
   const sameHost = value => { try { return new URL(value, BASE).hostname === new URL(BASE).hostname; } catch { return false; } };
@@ -27,7 +27,7 @@ async function discoverArchive() {
       const match = line.match(/^\s*Sitemap:\s*(\S+)/i);
       if (match) sitemapSet.add(match[1]);
     }
-  } catch (error) { report.errors.push(\`robots.txt: \${error.message}\`); }
+  } catch (error) { report.errors.push(`robots.txt: ${error.message}`); }
 
   for (const path of ["/sitemap.xml", "/sitemap_index.xml", "/wp-sitemap.xml"]) sitemapSet.add(new URL(path, BASE).href);
   for (const sitemapUrl of [...sitemapSet]) {
@@ -40,7 +40,7 @@ async function discoverArchive() {
         if (/sitemap/i.test(loc)) sitemapSet.add(loc);
         else if (sameHost(loc)) report.sitemapUrls.push(loc);
       }
-    } catch (error) { report.errors.push(\`Sitemap \${sitemapUrl}: \${error.message}\`); }
+    } catch (error) { report.errors.push(`Sitemap ${sitemapUrl}: ${error.message}`); }
   }
 
   const scripts = $("script[src]").map((_, el) => new URL($(el).attr("src"), BASE).href).get().filter(sameHost).slice(0, 30);
@@ -55,7 +55,7 @@ async function discoverArchive() {
       while ((match = apiPattern.exec(source)) !== null) {
         try { const candidate = new URL(match[1], BASE).href; if (sameHost(candidate)) candidateSet.add(candidate); } catch {}
       }
-    } catch (error) { report.errors.push(\`Script \${scriptUrl}: \${error.message}\`); }
+    } catch (error) { report.errors.push(`Script ${scriptUrl}: ${error.message}`); }
   }
   report.apiCandidates = [...candidateSet].slice(0, 100);
   report.sitemapUrls = [...new Set(report.sitemapUrls)].slice(0, 5000);
