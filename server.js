@@ -78,5 +78,6 @@ app.listen(port, () => {
   console.log("News IVR listening on", port);
   const minutes = Math.max(5, Number(process.env.SCRAPE_INTERVAL_MINUTES || 5));
   setTimeout(() => scrape().catch(e => console.error("Initial scrape:", e.message)), 8000);
+  setTimeout(() => discoverArchive().then(report => console.log("ARCHIVE_DISCOVERY", JSON.stringify(report))).catch(e => console.error("Archive discovery:", e.message)), 12000);
   setInterval(() => scrape().catch(e => console.error("Scheduled scrape:", e.message)), minutes * 60 * 1000);
 });
