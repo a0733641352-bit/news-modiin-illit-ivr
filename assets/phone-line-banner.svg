@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1200" viewBox="0 0 1200 1200">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0874df"/><stop offset=".55" stop-color="#55b8ff"/><stop offset="1" stop-color="#d7efff"/></linearGradient>
+ <linearGradient id="navy" x2="0" y2="1"><stop stop-color="#0875df"/><stop offset="1" stop-color="#001e68"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff06a"/><stop offset="1" stop-color="#e99a00"/></linearGradient>
+ <linearGradient id="white" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#d9e9ff"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="12"/><feOffset dx="8" dy="14"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="1200" height="1200" fill="url(#sky)"/>
+<g fill="#fff" opacity=".72"><path d="M0 700q55-75 130-25 50-80 130-15 80-10 100 60H0z"/><path d="M850 820q40-70 110-25 50-80 120-18 70-15 120 50v60H850z"/><path d="M0 80q60-45 120-8 40-55 100-12 55-4 80 48H0z"/></g>
+<g filter="url(#shadow)" transform="translate(65 55)">
+ <path d="M180 85c-64-15-119 34-119 101 0 134 100 293 228 362 62 34 129 15 153-43l22-55c9-23 1-49-19-62l-89-57c-22-14-50-9-65 12l-32 43c-44-31-81-74-107-122l45-31c21-15 27-43 14-65l-52-91c-14-24-35-38-59-42z" fill="url(#navy)" stroke="#06245f" stroke-width="13"/>
+ <ellipse cx="174" cy="164" rx="74" ry="88" fill="#063c9b" stroke="#72baff" stroke-width="9"/>
+ <ellipse cx="174" cy="164" rx="52" ry="64" fill="#061b50" stroke="#8acbff" stroke-width="8"/>
+ <ellipse cx="363" cy="497" rx="70" ry="78" fill="#0644a7" stroke="#77bfff" stroke-width="10"/>
+ <ellipse cx="363" cy="497" rx="49" ry="55" fill="#061d55" stroke="#9bd5ff" stroke-width="7"/>
+ <path d="M40 565q-40 40 0 70t-4 73" fill="none" stroke="#092b70" stroke-width="24" stroke-linecap="round"/>
+ <g fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"><path d="M420 160q75 65 0 130"/><path d="M463 125q112 100 0 200"/><path d="M506 90q150 135 0 270"/></g>
+</g>
+<g text-anchor="middle" font-family="Arial,sans-serif" font-weight="900" filter="url(#shadow)">
+ <text x="785" y="285" font-size="170" fill="url(#white)" stroke="#07316e" stroke-width="7" paint-order="stroke">טלפון</text>
+ <text x="785" y="455" font-size="112" fill="#062a75" stroke="#d6edff" stroke-width="3" paint-order="stroke">מודיעין עילית</text>
+</g>
+<g filter="url(#shadow)">
+ <rect x="145" y="525" width="910" height="150" rx="74" fill="url(#navy)" stroke="url(#gold)" stroke-width="13"/>
+ <path d="M220 600h105M875 600h105" stroke="#ffc928" stroke-width="17" stroke-linecap="round"/>
+ <text x="600" y="625" text-anchor="middle" font-family="Arial,sans-serif" font-size="92" font-weight="900" fill="white" direction="rtl">מתאים לקו</text>
+</g>
+<g transform="translate(0 760)">
+ <path d="M0 240L240 80 430 35 610 70 850 130 1200 260V440H0z" fill="#d7c49c"/>
+ <path d="M0 240L240 80 430 35 610 70 850 130 1200 260" fill="none" stroke="#fff0cb" stroke-width="18"/>
+ <g fill="#4a5b6a"><rect x="120" y="240" width="42" height="66"/><rect x="215" y="205" width="42" height="66"/><rect x="315" y="165" width="42" height="66"/><rect x="415" y="145" width="42" height="66"/><rect x="515" y="165" width="42" height="66"/><rect x="700" y="225" width="42" height="66"/><rect x="800" y="250" width="42" height="66"/><rect x="900" y="280" width="42" height="66"/></g>
+ <path d="M0 360Q450 310 760 350T1200 330V440H0z" fill="url(#navy)"/>
+ <path d="M0 360Q450 310 760 350T1200 330" fill="none" stroke="url(#gold)" stroke-width="15"/>
+</g>
+</svg>
