@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check src/store.js && node --check src/scraper.js && node --check src/ivr.js"
+    "check": "node --check server.js && node --check src/store.js && node --check src/scraper.js && node --check src/discovery.js && node --check src/ivr.js"
   },
   "engines": {
     "node": ">=20"
