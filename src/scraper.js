@@ -1,7 +1,8 @@
 const cheerio = require("cheerio");
+const crypto = require("node:crypto");
 const store = require("./store");
 
-const clean = (s) => (s || "").replace(/\\s+/g, " ").trim();
+const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
 const absolute = (href, base) => { try { return new URL(href, base).href; } catch { return ""; } };
 
 async function scrape() {
