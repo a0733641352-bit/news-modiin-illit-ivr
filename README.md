@@ -1,8 +1,7 @@
 # חדשות מודיעין עילית – מערכת חדשות טלפונית (IVR)
 
 <p align="center">
-  <img src="assets/phone-line-banner.svg" alt="טלפון – מודיעין עילית – מתאים לקו" width="100%" />
-</p>
+<img width="1254" height="1254" alt="91306f5e-34c9-4989-9994-1e9471f8471d" src="https://github.com/user-attachments/assets/70ea93e0-7581-4f84-a6bf-1347045105ce" /></p>
 
 <p align="center">
   <strong>מערכת חדשות טלפונית | עדכונים, כתבות והודעות לתושבי מודיעין עילית</strong>
