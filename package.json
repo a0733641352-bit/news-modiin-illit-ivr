@@ -1,0 +1,19 @@
+{
+  "name": "news-modiin-illit-ivr",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated Modi'in Illit news IVR and admin dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check": "node --check server.js && node --check src/store.js && node --check src/scraper.js && node --check src/ivr.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "cheerio": "^1.0.0",
+    "express": "^4.21.2",
+    "helmet": "^8.0.0"
+  }
+}
