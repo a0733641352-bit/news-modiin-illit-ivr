@@ -34,7 +34,7 @@ app.post("/api/articles", auth, (req, res) => {
   const { title, url = "", fullText = "", category = "חדשות", audioUrl = "" } = req.body || {};
   if (!title || !String(title).trim()) return res.status(400).json({ error: "יש להזין כותרת" });
   const article = { id: crypto.randomUUID(), title: String(title).trim(), url, fullText, summary: "", category, audioUrl, source: "manual", createdAt: new Date().toISOString(), status: "published" };
-  store.update(db => { db.articles.unshift(article); db.articles = db.articles.slice(0,500); });
+  store.update(db => { db.articles.unshift(article); });
   res.status(201).json(article);
 });
 app.patch("/api/articles/:id", auth, (req, res) => {
