@@ -11,7 +11,7 @@ const menu = "ברוכים הבאים לקו החדשות של מודיעין ע
 function readPrompt(text) {
   const prompt = cleanTts(text) || "אין כרגע מידע להשמעה";
   // Yemot API read syntax: read=prompt=PARAM,max,min,timeout,play-type,...
-  return `read=t-${prompt}=ROUTE,,1,1,NO,yes`;
+  return `read=t-${prompt}=ROUTE,1,1,7,NO,yes`;
 }
 
 function handle(req, res) {
