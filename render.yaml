@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: news-modiin-illit-ivr
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: NEWS_SOURCE_URL
+        value: https://hadashot-modiinillit.co.il/
+      - key: SCRAPE_INTERVAL_MINUTES
+        value: "15"
+      - key: DATA_DIR
+        value: .data
