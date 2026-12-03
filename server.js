@@ -4,6 +4,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const store = require("./src/store");
 const { scrape } = require("./src/scraper");
+const { discoverArchive } = require("./src/discovery");
 const { handle: ivrHandle } = require("./src/ivr");
 
 const app = express();
@@ -60,6 +61,9 @@ app.delete("/api/messages/:id", auth, (req, res) => {
 });
 app.post("/api/sync", auth, async (_, res) => {
   try { res.json(await scrape()); } catch (e) { res.status(502).json({ error: e.message }); }
+});
+app.get("/api/discovery", auth, async (_, res) => {
+  try { res.json(await discoverArchive()); } catch (e) { res.status(502).json({ error: e.message }); }
 });
 app.post("/api/settings/source", auth, (req, res) => {
   const url = String(req.body?.url || "");
