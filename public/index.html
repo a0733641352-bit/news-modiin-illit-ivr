@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>חדשות מודיעין עילית | מרכז ניהול</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#273550;--muted:#9aabc4;--accent:#65d6bd;--white:#f4f7fb}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#1b3151 0,transparent 45%),var(--bg);color:var(--white);font:16px system-ui,Arial}
+header{padding:28px clamp(18px,5vw,64px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:clamp(24px,4vw,36px);margin:0}header p{color:var(--muted);margin:7px 0 0}.brand{display:flex;align-items:center;gap:14px}.mark{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#68dfc5,#4786d8);display:grid;place-items:center;color:#071322;font-weight:900;font-size:23px}
+main{max-width:1200px;margin:30px auto;padding:0 18px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.panel,.stat{background:linear-gradient(145deg,#17233b,#111a2d);border:1px solid var(--line);border-radius:18px;padding:20px}.stat strong{font-size:30px;display:block}.stat span,.muted{color:var(--muted)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab,button{border:1px solid var(--line);background:#1a2943;color:var(--white);padding:11px 15px;border-radius:12px;cursor:pointer;font:inherit}.tab.active,button.primary{background:var(--accent);border-color:var(--accent);color:#061b1a;font-weight:700}input,textarea,select{width:100%;background:#0b1426;border:1px solid var(--line);color:var(--white);border-radius:10px;padding:12px;font:inherit;margin:7px 0 14px}textarea{min-height:100px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.item{border-top:1px solid var(--line);padding:16px 0}.item h3{margin:0 0 7px}.item p{color:#b9c7d9;line-height:1.65}.item a{color:var(--accent)}.actions{display:flex;gap:8px;flex-wrap:wrap}.danger{color:#ff9c9c}.hidden{display:none}.login{max-width:430px;margin:9vh auto}.notice{color:#ffce80;margin:10px 0}.pill{display:inline-block;border:1px solid #35506e;border-radius:99px;padding:4px 9px;color:#a8c8df;font-size:13px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}header{align-items:flex-start}}
+</style></head>
+<body>
+<header><div class="brand"><div class="mark">מ</div><div><h1>חדשות מודיעין עילית</h1><p>מרכז בקרה וניהול קו החדשות</p></div></div><span class="pill">מערכת ניהול</span></header>
+<main>
+<section id="login" class="panel login"><h2>כניסה למערכת</h2><p class="muted">הזן את סיסמת מנהל המערכת שהוגדרה בשרת.</p><input id="password" type="password" placeholder="סיסמת מנהל"><button class="primary" onclick="login()">כניסה</button><div id="loginError" class="notice"></div></section>
+<section id="app" class="hidden">
+<div class="grid"><div class="stat"><strong id="countArticles">0</strong><span>ידיעות במאגר</span></div><div class="stat"><strong id="countMessages">0</strong><span>הודעות חשובות</span></div><div class="stat"><strong id="lastSync">—</strong><span>סנכרון אחרון</span></div></div>
+<div class="toolbar"><button class="primary" onclick="syncNow()">סנכרון חדשות עכשיו</button><button onclick="loadAll()">רענון נתונים</button></div>
+<div class="tabs"><button class="tab active" onclick="showTab('articles',this)">ידיעות</button><button class="tab" onclick="showTab('add',this)">הוספת ידיעה</button><button class="tab" onclick="showTab('messages',this)">הודעות חשובות</button><button class="tab" onclick="showTab('settings',this)">הגדרות מקור</button></div>
+<section id="tab-articles" class="panel" style="margin-top:14px"><h2>מאגר הידיעות</h2><div id="articles"></div></section>
+<section id="tab-add" class="panel hidden" style="margin-top:14px"><h2>הוספת ידיעה ידנית</h2><label>כותרת</label><input id="newTitle"><label>קטגוריה</label><input id="newCategory" value="חדשות"><label>קישור לכתבה</label><input id="newUrl" dir="ltr"><label>תוכן להקראה</label><textarea id="newText"></textarea><label>קישור לקובץ שמע (אופציונלי)</label><input id="newAudio" dir="ltr"><button class="primary" onclick="addArticle()">שמירת ידיעה</button></section>
+<section id="tab-messages" class="panel hidden" style="margin-top:14px"><h2>הודעות חשובות לקו</h2><textarea id="messageText" placeholder="תוכן ההודעה שתושמע לפני החדשות..."></textarea><button class="primary" onclick="addMessage()">פרסום הודעה</button><div id="messages"></div></section>
+<section id="tab-settings" class="panel hidden" style="margin-top:14px"><h2>מקור החדשות</h2><label>כתובת אתר</label><input id="sourceUrl" dir="ltr"><button class="primary" onclick="saveSource()">שמירת מקור</button><p class="muted">האיסוף מתבצע אוטומטית לפי מרווח הסנכרון שהוגדר בשרת.</p></section>
+</section></main>
+<script>
+let pass="";
+async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{"Content-Type":"application/json","x-admin-password":pass,...opts.headers}});const d=await r.json();if(!r.ok)throw Error(d.error||"שגיאה");return d}
+async function login(){pass=document.getElementById("password").value;try{await loadAll();document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden")}catch(e){document.getElementById("loginError").textContent=e.message}}
+function showTab(name,btn){document.querySelectorAll('[id^="tab-"]').forEach(x=>x.classList.add("hidden"));document.getElementById("tab-"+name).classList.remove("hidden");document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active")}
+async function loadAll(){const [s,a,m]=await Promise.all([api("/api/status"),api("/api/articles"),api("/api/messages")]);countArticles.textContent=s.articles;countMessages.textContent=m.length;lastSync.textContent=s.lastSync?new Date(s.lastSync).toLocaleString("he-IL"):"טרם סונכרן";sourceUrl.value=s.sourceUrl;articles.innerHTML=a.map(x=>'<div class="item"><span class="pill">'+esc(x.category)+'</span><h3>'+esc(x.title)+'</h3><p>'+esc((x.fullText||x.summary||"").slice(0,260))+'</p><div class="actions">'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">פתיחת כתבה</a>':"")+' <button class="danger" onclick="deleteArticle(\''+x.id+'\')">מחיקה</button></div></div>').join("")||'<p class="muted">עדיין לא נאספו ידיעות. ניתן להפעיל סנכרון או להוסיף ידיעה ידנית.</p>';messages.innerHTML=m.map(x=>'<div class="item"><p>'+esc(x.text)+'</p><span class="pill">'+(x.active?"פעילה":"לא פעילה")+'</span> <button class="danger" onclick="deleteMessage(\''+x.id+'\')">מחיקה</button></div>').join("")}
+function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function syncNow(){try{const r=await api("/api/sync",{method:"POST"});alert("הסנכרון הסתיים. נמצאו "+r.found+" ידיעות, נוספו "+r.added+".");await loadAll()}catch(e){alert("הסנכרון נכשל: "+e.message)}}
+async function addArticle(){try{await api("/api/articles",{method:"POST",body:JSON.stringify({title:newTitle.value,category:newCategory.value,url:newUrl.value,fullText:newText.value,audioUrl:newAudio.value})});newTitle.value=newUrl.value=newText.value=newAudio.value="";alert("הידיעה נשמרה");await loadAll();showTab("articles",document.querySelector(".tab"))}catch(e){alert(e.message)}}
+async function deleteArticle(id){if(confirm("למחוק את הידיעה?")){await api("/api/articles/"+id,{method:"DELETE"});await loadAll()}}
+async function addMessage(){try{await api("/api/messages",{method:"POST",body:JSON.stringify({text:messageText.value})});messageText.value="";await loadAll()}catch(e){alert(e.message)}}
+async function deleteMessage(id){if(confirm("למחוק את ההודעה?")){await api("/api/messages/"+id,{method:"DELETE"});await loadAll()}}
+async function saveSource(){try{await api("/api/settings/source",{method:"POST",body:JSON.stringify({url:sourceUrl.value})});alert("מקור החדשות נשמר")}catch(e){alert(e.message)}}
+</script></body></html>
