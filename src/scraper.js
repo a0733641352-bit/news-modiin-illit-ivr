@@ -15,6 +15,19 @@ async function scrape() {
   const $ = cheerio.load(html);
   const found = new Map();
 
+  // A verified article supplied with its full text is seeded into the archive.
+  // It is keyed by its original hash URL, so repeated scans will not duplicate it.
+  const suppliedArticle = {
+    title: "לידיעת הנהגים: כביש 446 מתחיל להתמלא שוב במים",
+    url: "https://hadashot-modiinillit.co.il/#/a/f1796201197086",
+    summary: "כביש 446 מתחיל להתמלא שוב במים בעקבות הגשמים. סעו בזהירות ושמרו על עצמכם!",
+    fullText: "כביש 446 מתחיל להתמלא שוב במים בעקבות הגשמים. סעו בזהירות ושמרו על עצמכם!",
+    category: "תנועה",
+    publishedAt: "2026-12-02T10:46:00+02:00",
+    imageUrl: "https://hadashot-modiinillit.co.il/assets/road446-1796201110868.jpg"
+  };
+  found.set(suppliedArticle.url, suppliedArticle);
+
   $("article, .post, .news-item, .elementor-post, .jeg_post, .td_module_wrap, .entry").each((_, el) => {
     const node = $(el);
     const link = node.find("h1 a, h2 a, h3 a, .entry-title a, a[href]").first();
@@ -39,16 +52,18 @@ async function scrape() {
   const additions = [];
   for (const item of found.values()) {
     if (existing.has(item.url)) continue;
-    let fullText = item.summary;
-    try {
-      const page = await fetch(item.url, { headers: { "user-agent": "ModiinIllitNewsBot/1.0" }, signal: AbortSignal.timeout(12000) });
-      if (page.ok) {
-        const articleHtml = await page.text();
-        const article$ = cheerio.load(articleHtml);
-        const body = article$("article").first().text() || article$(".entry-content").first().text() || article$("main").first().text();
-        if (clean(body).length > 80) fullText = clean(body).slice(0, 12000);
-      }
-    } catch {}
+    let fullText = item.fullText || item.summary;
+    if (!item.fullText) {
+      try {
+        const page = await fetch(item.url, { headers: { "user-agent": "ModiinIllitNewsBot/1.0" }, signal: AbortSignal.timeout(12000) });
+        if (page.ok) {
+          const articleHtml = await page.text();
+          const article$ = cheerio.load(articleHtml);
+          const body = article$("article").first().text() || article$(".entry-content").first().text() || article$("main").first().text();
+          if (clean(body).length > 80) fullText = clean(body).slice(0, 12000);
+        }
+      } catch {}
+    }
     additions.push({ id: crypto.randomUUID(), ...item, fullText, source, createdAt: now, status: "published", audioUrl: "" });
   }
 
