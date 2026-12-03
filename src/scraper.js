@@ -51,10 +51,14 @@ async function scrape() {
     } catch {}
     additions.push({ id: crypto.randomUUID(), ...item, fullText, source, createdAt: now, status: "published", audioUrl: "" });
   }
+
   store.update(data => {
-    data.articles = [...additions, ...data.articles].slice(0, 500);
+    // Keep the complete archive: newest articles are placed first, older ones are never trimmed.
+    const knownUrls = new Set(data.articles.map(a => a.url));
+    const uniqueAdditions = additions.filter(a => !knownUrls.has(a.url));
+    data.articles = [...uniqueAdditions, ...data.articles];
     data.lastSync = now;
   });
-  return { found: found.size, added: additions.length, source, lastSync: now };
+  return { found: found.size, added: additions.length, totalArchived: store.read().articles.length, source, lastSync: now };
 }
 module.exports = { scrape };
