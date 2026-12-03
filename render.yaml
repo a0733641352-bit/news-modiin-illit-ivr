@@ -15,6 +15,6 @@ services:
       - key: NEWS_SOURCE_URL
         value: https://hadashot-modiinillit.co.il/
       - key: SCRAPE_INTERVAL_MINUTES
-        value: "15"
+        value: "5"
       - key: DATA_DIR
         value: .data
