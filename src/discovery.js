@@ -2,7 +2,7 @@ const cheerio = require("cheerio");
 
 const BASE = "https://hadashot-modiinillit.co.il/";
 const headers = { "user-agent": "ModiinIllitArchiveBot/1.1 (+archive discovery)" };
-const clean = value => String(value || "").replace(/\\s+/g, " ").trim();
+const clean = value => String(value || "").replace(/\s+/g, " ").trim();
 
 async function get(url, timeout = 15000) {
   const response = await fetch(url, { headers, signal: AbortSignal.timeout(timeout), redirect: "follow" });
@@ -28,7 +28,6 @@ async function discoverArchive() {
   }
 
   const $ = cheerio.load(home.text);
-  const origin = new URL(BASE).origin;
   const sameHost = value => { try { return new URL(value, BASE).hostname === new URL(BASE).hostname; } catch { return false; } };
   const sitemapQueue = new Set();
   const visitedSitemaps = new Set();
@@ -37,8 +36,8 @@ async function discoverArchive() {
   try {
     const robots = await get(new URL("/robots.txt", BASE).href);
     report.robots = robots.text.slice(0, 12000);
-    for (const line of robots.text.split(/\\r?\\n/)) {
-      const match = line.match(/^\\s*Sitemap:\\s*(\\S+)/i);
+    for (const line of robots.text.split(/\r?\n/)) {
+      const match = line.match(/^\s*Sitemap:\s*(\S+)/i);
       if (match) sitemapQueue.add(match[1]);
     }
   } catch (error) { report.errors.push(`robots.txt: ${error.message}`); }
@@ -57,11 +56,11 @@ async function discoverArchive() {
       const result = await get(sitemapUrl);
       const xml = cheerio.load(result.text, { xmlMode: true });
       const locs = xml("loc").map((_, el) => clean(xml(el).text())).get().filter(Boolean);
-      if (!locs.length && !/xml|text\\//i.test(result.response.headers.get("content-type") || "")) continue;
+      if (!locs.length && !/xml|text\//i.test(result.response.headers.get("content-type") || "")) continue;
       report.sitemaps.push(sitemapUrl);
       for (const loc of locs) {
         if (!/^https?:/i.test(loc)) continue;
-        if (/sitemap[^/]*\\.xml(?:$|\\?)/i.test(loc) && sameHost(loc)) sitemapQueue.add(loc);
+        if (/sitemap[^/]*\.xml(?:$|\?)/i.test(loc) && sameHost(loc)) sitemapQueue.add(loc);
         else if (sameHost(loc)) pageUrls.add(loc);
       }
     } catch (error) { report.errors.push(`Sitemap ${sitemapUrl}: ${error.message}`); }
@@ -76,8 +75,8 @@ async function discoverArchive() {
   const apiSet = new Set();
   const hintSet = new Set();
   const patterns = [
-    /["'`]((?:https?:\\/\\/[^"'`\\s]+)?\\/(?:api|graphql|wp-json|v[0-9]+)\\/[A-Za-z0-9_./?=&%-]{2,})["'`]/gi,
-    /https?:\\/\\/[^"'\\s<>]+(?:supabase\\.co|firebaseio\\.com|firebasedatabase\\.app|appwrite\\.io)[^"'\\s<>]*/gi
+    /["'`]((?:https?:\/\/[^"'`\s]+)?\/(?:api|graphql|wp-json|v[0-9]+)\/[A-Za-z0-9_./?=&%-]{2,})["'`]/gi,
+    /https?:\/\/[^"'\s<>]+(?:supabase\.co|firebaseio\.com|firebasedatabase\.app|appwrite\.io)[^"'\s<>]*/gi
   ];
   for (const scriptUrl of report.scriptFiles) {
     try {
@@ -95,7 +94,7 @@ async function discoverArchive() {
         if (source.toLowerCase().includes(marker.toLowerCase())) hintSet.add(marker);
       }
       // Include JSON-like data endpoints referenced as string literals.
-      const jsonPattern = /["'`]([^"'`]{1,180}\\.(?:json|jsonl)(?:\\?[^"'`]*)?)["'`]/gi;
+      const jsonPattern = /["'`]([^"'`]{1,180}\.(?:json|jsonl)(?:\?[^"'`]*)?)["'`]/gi;
       let match;
       while ((match = jsonPattern.exec(source)) !== null) {
         try { const candidate = new URL(match[1], scriptUrl).href; if (sameHost(candidate)) apiSet.add(candidate); } catch {}
