@@ -28,8 +28,23 @@ app.get("/api/status", auth, (_, res) => {
 });
 app.get("/api/articles", auth, (req, res) => {
   const db = store.read();
-  const category = req.query.category;
-  res.json(db.articles.filter(a => !category || a.category === category));
+  const { category, q, from, to, date } = req.query;
+  const term = String(q || "").trim().toLocaleLowerCase("he");
+  const filtered = db.articles.filter(article => {
+    if (category && category !== "all" && article.category !== category) return false;
+    const published = article.publishedAt || article.date || article.createdAt || "";
+    const day = String(published).slice(0, 10);
+    if (date && day !== String(date)) return false;
+    if (from && day < String(from)) return false;
+    if (to && day > String(to)) return false;
+    if (term) {
+      const haystack = [article.title, article.summary, article.fullText, article.category]
+        .join(" ").toLocaleLowerCase("he");
+      if (!haystack.includes(term)) return false;
+    }
+    return true;
+  });
+  res.json(filtered);
 });
 app.post("/api/articles", auth, (req, res) => {
   const { title, url = "", fullText = "", category = "חדשות", audioUrl = "" } = req.body || {};
