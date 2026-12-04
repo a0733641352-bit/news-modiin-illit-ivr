@@ -94,16 +94,32 @@ async function discoverArchive() {
         let found;
         while ((found = pattern.exec(source)) !== null) report.firestoreCollections.push(found[1]);
       }
-      const interesting = ["firestore", "getDocs(", "onSnapshot(", "collection(", "articleBody", "fullText", "publishedAt", "slug"];
+      const interesting = ["firestore", "getDocs(", "onSnapshot(", "collection(", "articleBody", "fullText", "publishedAt", "slug", "documents/", "orderBy(", "where(", "flashes", "articles", "news"];
       const snippets = [];
       for (const marker of interesting) {
-        const at = source.toLowerCase().indexOf(marker.toLowerCase());
-        if (at >= 0) snippets.push(source.slice(Math.max(0, at - 180), Math.min(source.length, at + 420)));
+        let at = -1, count = 0, from = 0;
+        while ((at = source.toLowerCase().indexOf(marker.toLowerCase(), from)) >= 0 && count < 5) {
+          snippets.push(source.slice(Math.max(0, at - 220), Math.min(source.length, at + 650)));
+          from = at + marker.length;
+          count++;
+        }
       }
-      if (snippets.length) report.scriptInsights.push({
+      const firestoreRefs = [];
+      const refPatterns = [
+        /(?:https?:\\/\\/firestore\\.googleapis\\.com[^"'\\s`]{0,500})/gi,
+        /(?:\\$\\{nl\\}[^"'\\s`]{0,300})/g,
+        /(?:documents\\/[^"'\\s`]{1,180})/gi,
+        /(?:collection\\s*\\([^)]{1,220}\\))/gi
+      ];
+      for (const pattern of refPatterns) {
+        let match, count = 0;
+        while ((match = pattern.exec(source)) && count++ < 30) firestoreRefs.push(match[0]);
+      }
+      if (snippets.length || firestoreRefs.length) report.scriptInsights.push({
         file: scriptUrl,
         projectId: projectMatch ? projectMatch[1] : null,
-        snippets: snippets.slice(0, 8).map(value => value.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_API_KEY]"))
+        snippets: snippets.slice(0, 35).map(value => value.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_API_KEY]")),
+        firestoreRefs: [...new Set(firestoreRefs)].slice(0, 80).map(value => value.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_API_KEY]"))
       });
       for (const pattern of patterns) {
         pattern.lastIndex = 0;
