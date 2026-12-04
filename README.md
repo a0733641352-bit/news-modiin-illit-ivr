@@ -5,6 +5,8 @@
 # 🏙️ מודיעין עילית אונליין
 ### מערכת החדשות הטלפונית של העיר
 
+<img width="1536" height="1024" alt="מודיעין עילית" src="https://github.com/user-attachments/assets/d6cf943e-13dc-4c02-bb3f-60647e38a35d" />
+
 **החדשות המקומיות, העדכונים והארכיון — זמינים להאזנה בקו טלפוני, בכל שעה.**
 
 [🌐 פתיחת המערכת](https://news-modiin-illit-ivr-8quw.onrender.com) · [🩺 בדיקת שרת](https://news-modiin-illit-ivr-8quw.onrender.com/health) · [📦 מאגר הקוד](https://github.com/a0733641352-bit/news-modiin-illit-ivr)
