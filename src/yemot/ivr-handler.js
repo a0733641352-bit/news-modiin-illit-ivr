@@ -174,7 +174,8 @@ router.get('/archive', async (req, res) => {
     }
     
     const article = res2.rows[0];
-    let response = readText(getIntroText()) + '\\n';\n    response += readText([article.title, article.summary_for_tts || article.summary || article.content].filter(Boolean).join('. ')) + '\\n';
+    let response = readText(getIntroText()) + '\\n';
+    response += readText([article.title, article.summary_for_tts || article.summary || article.content].filter(Boolean).join('. ')) + '\\n';
     response += `tap=1,ivr2:/1/api/archive?year=${year || ''}&month=${month || ''}&day=${day || ''}&page=${pageNum + 1}\n`;
     response += `tap=0,ivr2:/1\n`;
     
