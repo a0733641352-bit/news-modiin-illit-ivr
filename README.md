@@ -1,4 +1,3 @@
-![Uploading מודיעין עילית.png…]()
 <div dir="rtl" align="right">
 
 <div align="center">
