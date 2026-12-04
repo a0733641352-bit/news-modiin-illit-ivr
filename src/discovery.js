@@ -14,7 +14,7 @@ async function discoverArchive() {
   const report = {
     source: BASE, checkedAt: new Date().toISOString(), reachable: false,
     robots: null, sitemaps: [], sitemapUrls: [], scriptFiles: [],
-    apiCandidates: [], appHints: [], errors: []
+    apiCandidates: [], appHints: [], scriptInsights: [], firestoreCollections: [], firebaseProjectId: null, errors: []
   };
   let home;
   try {
@@ -82,6 +82,29 @@ async function discoverArchive() {
     try {
       const result = await get(scriptUrl, 20000);
       const source = result.text.slice(0, 3000000);
+      const projectMatch = source.match(/projectId\\s*:\\s*["'`]([^"'`]+)["'`]/i);
+      if (projectMatch && !report.firebaseProjectId) report.firebaseProjectId = projectMatch[1];
+      const collectionPatterns = [
+        /\\bcollection\\s*\\(\\s*(?:[A-Za-z_$][\\w$]*\\s*,\\s*)?["'`]([^"'`]{1,100})["'`]/gi,
+        /\\.collection\\s*\\(\\s*["'`]([^"'`]{1,100})["'`]/gi,
+        /\\bcollectionGroup\\s*\\(\\s*["'`]([^"'`]{1,100})["'`]/gi,
+        /\\/documents\\/([A-Za-z0-9_-]{1,100})/g
+      ];
+      for (const pattern of collectionPatterns) {
+        let found;
+        while ((found = pattern.exec(source)) !== null) report.firestoreCollections.push(found[1]);
+      }
+      const interesting = ["firestore", "getDocs(", "onSnapshot(", "collection(", "articleBody", "fullText", "publishedAt", "slug"];
+      const snippets = [];
+      for (const marker of interesting) {
+        const at = source.toLowerCase().indexOf(marker.toLowerCase());
+        if (at >= 0) snippets.push(source.slice(Math.max(0, at - 180), Math.min(source.length, at + 420)));
+      }
+      if (snippets.length) report.scriptInsights.push({
+        file: scriptUrl,
+        projectId: projectMatch ? projectMatch[1] : null,
+        snippets: snippets.slice(0, 8).map(value => value.replace(/AIza[0-9A-Za-z_-]{20,}/g, "[REDACTED_API_KEY]"))
+      });
       for (const pattern of patterns) {
         pattern.lastIndex = 0;
         let match;
@@ -103,7 +126,11 @@ async function discoverArchive() {
   }
 
   report.sitemapUrls = [...pageUrls].slice(0, 10000);
-  report.apiCandidates = [...apiSet].slice(0, 200);
+  report.apiCandidates = [...apiSet].slice(0, 200).map(value =>
+    value.replace(/([?&]key=)[^&]+/gi, "$1[REDACTED]")
+  );
+  report.firestoreCollections = [...new Set(report.firestoreCollections)].slice(0, 100);
+  report.scriptInsights = report.scriptInsights.slice(0, 20);
   report.appHints = [...hintSet];
   report.checkedSitemapCount = visitedSitemaps.size;
   report.checkedScriptCount = report.scriptFiles.length;
