@@ -1,20 +1,31 @@
 services:
+  # --- שרת ראשי ---
   - type: web
-    name: news-modiin-illit-ivr
-    runtime: node
-    plan: free
-    region: frankfurt
-    buildCommand: npm install
-    startCommand: npm start
-    healthCheckPath: /health
+    name: modiin-elite-web
+    env: node
+    buildCommand: npm install && node migrations/run.js
+    startCommand: node src/server.js
+    plan: starter
     envVars:
-      - key: NODE_VERSION
-        value: 22.14.0
-      - key: ADMIN_PASSWORD
-        sync: false
-      - key: NEWS_SOURCE_URL
-        value: https://hadashot-modiinillit.co.il/
-      - key: SCRAPE_INTERVAL_MINUTES
-        value: "5"
-      - key: DATA_DIR
-        value: .data
+      - key: DATABASE_URL
+        fromDatabase:
+          name: modiin-elite-db
+          property: connectionString
+      - key: NODE_ENV
+        value: production
+      - key: DB_SSL
+        value: "true"
+      - key: TZ
+        value: Asia/Jerusalem
+      - key: RUN_WORKER
+        value: "true"
+    disk:
+      name: audio-storage
+      mountPath: /var/data/audio
+      sizeGB: 10
+
+databases:
+  - name: modiin-elite-db
+    plan: starter
+    databaseName: modiin_elite
+    user: modiin_elite_user

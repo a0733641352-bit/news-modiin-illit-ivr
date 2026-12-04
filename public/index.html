@@ -1,40 +1,710 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>חדשות מודיעין עילית | מרכז ניהול</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מרכז הבקרה – מודיעין עילית אונליין</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#131c31;--line:#273550;--muted:#9aabc4;--accent:#65d6bd;--white:#f4f7fb}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% 0,#1b3151 0,transparent 45%),var(--bg);color:var(--white);font:16px system-ui,Arial}
-header{padding:28px clamp(18px,5vw,64px);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
-h1{font-size:clamp(24px,4vw,36px);margin:0}header p{color:var(--muted);margin:7px 0 0}.brand{display:flex;align-items:center;gap:14px}.mark{width:48px;height:48px;border-radius:16px;background:linear-gradient(135deg,#68dfc5,#4786d8);display:grid;place-items:center;color:#071322;font-weight:900;font-size:23px}
-main{max-width:1200px;margin:30px auto;padding:0 18px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.panel,.stat{background:linear-gradient(145deg,#17233b,#111a2d);border:1px solid var(--line);border-radius:18px;padding:20px}.stat strong{font-size:30px;display:block}.stat span,.muted{color:var(--muted)}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:22px 0}.tabs{display:flex;gap:8px;flex-wrap:wrap}.tab,button{border:1px solid var(--line);background:#1a2943;color:var(--white);padding:11px 15px;border-radius:12px;cursor:pointer;font:inherit}.tab.active,button.primary{background:var(--accent);border-color:var(--accent);color:#061b1a;font-weight:700}input,textarea,select{width:100%;background:#0b1426;border:1px solid var(--line);color:var(--white);border-radius:10px;padding:12px;font:inherit;margin:7px 0 14px}textarea{min-height:100px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}.item{border-top:1px solid var(--line);padding:16px 0}.item h3{margin:0 0 7px}.item p{color:#b9c7d9;line-height:1.65}.item a{color:var(--accent)}.actions{display:flex;gap:8px;flex-wrap:wrap}.danger{color:#ff9c9c}.hidden{display:none}.login{max-width:430px;margin:9vh auto}.notice{color:#ffce80;margin:10px 0}.pill{display:inline-block;border:1px solid #35506e;border-radius:99px;padding:4px 9px;color:#a8c8df;font-size:13px}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.row{grid-template-columns:1fr}header{align-items:flex-start}}
-</style></head>
+:root {
+  --primary: #1a5276;
+  --secondary: #2980b9;
+  --success: #27ae60;
+  --danger: #e74c3c;
+  --warning: #f39c12;
+  --bg: #f4f6f8;
+  --card: #fff;
+  --text: #2c3e50;
+  --border: #dce1e7;
+  --sidebar-w: 240px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); direction: rtl; }
+
+/* Layout */
+.sidebar { position: fixed; right: 0; top: 0; width: var(--sidebar-w); height: 100vh; background: var(--primary); color: white; overflow-y: auto; z-index: 100; }
+.sidebar-logo { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.1); }
+.sidebar-logo h2 { font-size: 16px; line-height: 1.4; }
+.sidebar-logo small { opacity: 0.7; font-size: 12px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 12px 20px; cursor: pointer; transition: background 0.2s; border: none; background: transparent; color: white; width: 100%; text-align: right; font-size: 14px; }
+.nav-item:hover, .nav-item.active { background: rgba(255,255,255,0.15); }
+.nav-item .icon { font-size: 18px; width: 24px; }
+.main { margin-right: var(--sidebar-w); padding: 24px; min-height: 100vh; }
+
+/* Header */
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+.page-header h1 { font-size: 22px; color: var(--primary); }
+.status-bar { display: flex; gap: 12px; align-items: center; font-size: 13px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.status-dot.ok { background: var(--success); }
+.status-dot.error { background: var(--danger); }
+
+/* Cards */
+.cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: var(--card); border-radius: 10px; padding: 20px; border: 1px solid var(--border); box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.stat-card .label { font-size: 13px; color: #666; margin-bottom: 8px; }
+.stat-card .value { font-size: 28px; font-weight: 700; color: var(--primary); }
+.stat-card .sub { font-size: 12px; color: #888; margin-top: 4px; }
+.stat-card.emergency { border-color: var(--danger); }
+.stat-card.emergency .value { color: var(--danger); }
+
+/* Panels */
+.panel { background: var(--card); border-radius: 10px; border: 1px solid var(--border); margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); }
+.panel-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.panel-header h3 { font-size: 15px; font-weight: 600; }
+.panel-body { padding: 20px; }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th { background: #f8f9fa; padding: 10px 12px; text-align: right; font-weight: 600; border-bottom: 2px solid var(--border); }
+.data-table td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+.data-table tr:hover { background: #fafafa; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600; }
+.badge.ok { background: #d5f4e6; color: #27ae60; }
+.badge.error { background: #fde8e8; color: #e74c3c; }
+.badge.warning { background: #fef9e7; color: #f39c12; }
+.badge.info { background: #d6eaf8; color: #2980b9; }
+.badge.emergency { background: #fde8e8; color: #e74c3c; }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 6px; border: none; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; text-decoration: none; }
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--secondary); }
+.btn-success { background: var(--success); color: white; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-warning { background: var(--warning); color: white; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+
+/* Login */
+.login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; background: var(--bg); }
+.login-box { background: var(--card); border-radius: 12px; padding: 40px; width: 360px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+.login-box h1 { text-align: center; margin-bottom: 8px; font-size: 20px; color: var(--primary); }
+.login-box p { text-align: center; color: #888; font-size: 13px; margin-bottom: 24px; }
+.form-group { margin-bottom: 16px; }
+.form-group label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 500; }
+.form-group input, .form-group select, .form-group textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; direction: rtl; }
+.form-group input:focus { outline: none; border-color: var(--secondary); box-shadow: 0 0 0 3px rgba(41,128,185,0.1); }
+
+/* Tabs */
+.tabs { display: flex; gap: 4px; padding: 4px; background: #f0f0f0; border-radius: 8px; margin-bottom: 20px; }
+.tab { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; border: none; background: transparent; }
+.tab.active { background: white; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+/* Log */
+.log-entry { padding: 8px 12px; border-radius: 4px; font-size: 12px; font-family: monospace; margin-bottom: 4px; }
+.log-entry.error { background: #fff5f5; border-right: 3px solid var(--danger); }
+.log-entry.warn { background: #fffef0; border-right: 3px solid var(--warning); }
+.log-entry.info { background: #f0f8ff; border-right: 3px solid var(--secondary); }
+
+/* Audio queue */
+.queue-status { display: flex; gap: 20px; padding: 12px; background: #f8f9fa; border-radius: 8px; font-size: 13px; }
+.queue-item { text-align: center; }
+.queue-item .num { font-size: 20px; font-weight: 700; color: var(--primary); }
+.queue-item .label { color: #666; font-size: 11px; }
+
+/* Alert */
+.alert { padding: 12px 16px; border-radius: 8px; margin-bottom: 16px; font-size: 14px; }
+.alert-success { background: #d5f4e6; color: #196f3d; border: 1px solid #a9dfbf; }
+.alert-error { background: #fde8e8; color: #922b21; border: 1px solid #f5b7b1; }
+.alert-info { background: #d6eaf8; color: #1a5276; border: 1px solid #aed6f1; }
+
+/* Sections */
+.section { display: none; }
+.section.active { display: block; }
+
+/* Sources grid */
+.source-card { border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+.source-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.source-card-name { font-weight: 600; }
+.source-card-url { font-size: 12px; color: #888; }
+.source-card-stats { display: flex; gap: 16px; font-size: 12px; color: #666; margin-top: 8px; }
+
+@media (max-width: 768px) {
+  .sidebar { width: 100%; height: auto; position: relative; }
+  .main { margin-right: 0; padding: 16px; }
+  .cards-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
 <body>
-<header><div class="brand"><div class="mark">מ</div><div><h1>חדשות מודיעין עילית</h1><p>מרכז בקרה וניהול קו החדשות</p></div></div><span class="pill">מערכת ניהול</span></header>
-<main>
-<section id="login" class="panel login"><h2>כניסה למערכת</h2><p class="muted">הזן את סיסמת מנהל המערכת שהוגדרה בשרת.</p><input id="password" type="password" placeholder="סיסמת מנהל"><button class="primary" onclick="login()">כניסה</button><div id="loginError" class="notice"></div></section>
-<section id="app" class="hidden">
-<div class="grid"><div class="stat"><strong id="countArticles">0</strong><span>ידיעות במאגר</span></div><div class="stat"><strong id="countMessages">0</strong><span>הודעות חשובות</span></div><div class="stat"><strong id="lastSync">—</strong><span>סנכרון אחרון</span></div></div>
-<div class="toolbar"><button class="primary" onclick="syncNow()">סנכרון חדשות עכשיו</button><button onclick="loadAll()">רענון נתונים</button></div>
-<div class="tabs"><button class="tab active" onclick="showTab('articles',this)">ידיעות</button><button class="tab" onclick="showTab('add',this)">הוספת ידיעה</button><button class="tab" onclick="showTab('messages',this)">הודעות חשובות</button><button class="tab" onclick="showTab('settings',this)">הגדרות מקור</button></div>
-<section id="tab-articles" class="panel" style="margin-top:14px"><h2>מאגר הידיעות</h2><div id="articles"></div></section>
-<section id="tab-add" class="panel hidden" style="margin-top:14px"><h2>הוספת ידיעה ידנית</h2><label>כותרת</label><input id="newTitle"><label>קטגוריה</label><input id="newCategory" value="חדשות"><label>קישור לכתבה</label><input id="newUrl" dir="ltr"><label>תוכן להקראה</label><textarea id="newText"></textarea><label>קישור לקובץ שמע (אופציונלי)</label><input id="newAudio" dir="ltr"><button class="primary" onclick="addArticle()">שמירת ידיעה</button></section>
-<section id="tab-messages" class="panel hidden" style="margin-top:14px"><h2>הודעות חשובות לקו</h2><textarea id="messageText" placeholder="תוכן ההודעה שתושמע לפני החדשות..."></textarea><button class="primary" onclick="addMessage()">פרסום הודעה</button><div id="messages"></div></section>
-<section id="tab-settings" class="panel hidden" style="margin-top:14px"><h2>מקור החדשות</h2><label>כתובת אתר</label><input id="sourceUrl" dir="ltr"><button class="primary" onclick="saveSource()">שמירת מקור</button><p class="muted">האיסוף מתבצע אוטומטית לפי מרווח הסנכרון שהוגדר בשרת.</p></section>
-</section></main>
+
+<!-- Login Screen -->
+<div id="loginScreen" class="login-wrap">
+  <div class="login-box">
+    <h1>🗞️ מודיעין עילית אונליין</h1>
+    <p>מרכז הבקרה – כניסה למנהל</p>
+    <div id="loginError" class="alert alert-error" style="display:none"></div>
+    <div class="form-group">
+      <label>שם משתמש</label>
+      <input type="text" id="loginUser" value="admin" autocomplete="username">
+    </div>
+    <div class="form-group">
+      <label>סיסמה</label>
+      <input type="password" id="loginPass" autocomplete="current-password" placeholder="הכנס את מפתח הניהול">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;padding:12px" onclick="doLogin()">כניסה</button>
+  </div>
+</div>
+
+<!-- Main App -->
+<div id="app" style="display:none">
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <h2>🗞️ מודיעין עילית<br>אונליין</h2>
+      <small>מרכז הבקרה v2.0</small>
+    </div>
+    <button class="nav-item active" onclick="showSection('dashboard')">
+      <span class="icon">📊</span> לוח בקרה
+    </button>
+    <button class="nav-item" onclick="showSection('articles')">
+      <span class="icon">📰</span> ידיעות
+    </button>
+    <button class="nav-item" onclick="showSection('sources')">
+      <span class="icon">🌐</span> מקורות
+    </button>
+    <button class="nav-item" onclick="showSection('archive')">
+      <span class="icon">🗄️</span> ארכיון
+    </button>
+    <button class="nav-item" onclick="showSection('emergency')">
+      <span class="icon">🚨</span> חירום
+    </button>
+    <button class="nav-item" onclick="showSection('yemot')">
+      <span class="icon">📞</span> ימות המשיח
+    </button>
+    <button class="nav-item" onclick="showSection('logs')">
+      <span class="icon">📋</span> לוגים
+    </button>
+    <div style="margin-top:auto;padding:20px;border-top:1px solid rgba(255,255,255,0.1)">
+      <button class="nav-item" onclick="logout()" style="color:#e74c3c">
+        <span class="icon">🚪</span> יציאה
+      </button>
+    </div>
+  </div>
+
+  <div class="main">
+    <!-- Dashboard -->
+    <div id="sec-dashboard" class="section active">
+      <div class="page-header">
+        <h1>📊 לוח בקרה</h1>
+        <div class="status-bar" id="systemStatus">
+          <span class="status-dot ok"></span> מחובר
+          <span id="lastUpdate" style="color:#888;font-size:12px"></span>
+        </div>
+      </div>
+      
+      <div id="alertArea"></div>
+      
+      <div class="cards-grid" id="statsCards">
+        <div class="stat-card"><div class="label">סה"כ ידיעות</div><div class="value" id="st-total">-</div><div class="sub">ידיעות בארכיון</div></div>
+        <div class="stat-card"><div class="label">ידיעות היום</div><div class="value" id="st-today">-</div><div class="sub">24 שעות אחרונות</div></div>
+        <div class="stat-card"><div class="label">עם קובץ שמע</div><div class="value" id="st-audio">-</div><div class="sub">מוכנות להאזנה</div></div>
+        <div class="stat-card"><div class="label">מאזינים</div><div class="value" id="st-listeners">-</div><div class="sub">כל הזמנים</div></div>
+        <div class="stat-card"><div class="label">האזנות היום</div><div class="value" id="st-listens">-</div><div class="sub">24 שעות</div></div>
+        <div class="stat-card"><div class="label">מקורות פעילים</div><div class="value" id="st-sources">-</div><div class="sub">מתוך כלל המקורות</div></div>
+        <div class="stat-card emergency"><div class="label">הודעות חירום</div><div class="value" id="st-emergency">0</div><div class="sub">פעילות כעת</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>⚙️ מצב מערכת</h3>
+          <button class="btn btn-primary btn-sm" onclick="loadDashboard()">🔄 רענון</button>
+        </div>
+        <div class="panel-body">
+          <div class="queue-status" id="queueStatus">
+            <div class="queue-item"><div class="num" id="q-queued">-</div><div class="label">בתור שמע</div></div>
+            <div class="queue-item"><div class="num" id="q-processed">-</div><div class="label">עובדו</div></div>
+            <div class="queue-item"><div class="num" id="q-failed">-</div><div class="label">נכשלו</div></div>
+            <div class="queue-item"><div class="num" id="q-uptime">-</div><div class="label">דקות פעילות</div></div>
+          </div>
+          <div style="margin-top:16px;display:flex;gap:12px;flex-wrap:wrap">
+            <div id="dbStatus"><span class="badge">DB: ...</span></div>
+            <div id="yemotStatus"><span class="badge">ימות: ...</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h3>⚡ פעולות מהירות</h3>
+        </div>
+        <div class="panel-body" style="display:flex;gap:12px;flex-wrap:wrap">
+          <button class="btn btn-primary" onclick="scanAll()">🔍 סרוק כל המקורות</button>
+          <button class="btn btn-success" onclick="showSection('emergency')">🚨 הודעת חירום</button>
+          <button class="btn btn-outline" onclick="showSection('logs')">📋 צפה בלוגים</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header"><h3>⚠️ שגיאות אחרונות</h3></div>
+        <div class="panel-body" id="recentErrors"><p style="color:#888;font-size:13px">טוען...</p></div>
+      </div>
+    </div>
+
+    <!-- Articles -->
+    <div id="sec-articles" class="section">
+      <div class="page-header">
+        <h1>📰 ניהול ידיעות</h1>
+        <div style="display:flex;gap:8px">
+          <input type="text" id="searchQ" placeholder="חיפוש..." style="padding:8px;border:1px solid var(--border);border-radius:6px;width:200px" oninput="searchArticles()">
+          <select id="filterCat" onchange="loadArticles()" style="padding:8px;border:1px solid var(--border);border-radius:6px">
+            <option value="">כל הקטגוריות</option>
+            <option>חירום</option><option>עירייה</option><option>תחבורה</option>
+            <option>קהילה</option><option>שירותים</option><option>כללי</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-body" style="padding:0;overflow-x:auto">
+          <table class="data-table" id="articlesTable">
+            <thead><tr>
+              <th>כותרת</th><th>מקור</th><th>קטגוריה</th><th>שכונה</th>
+              <th>תאריך</th><th>שמע</th><th>האזנות</th><th>פעולות</th>
+            </tr></thead>
+            <tbody id="articlesBody"><tr><td colspan="8" style="text-align:center;padding:20px;color:#888">טוען...</td></tr></tbody>
+          </table>
+        </div>
+        <div style="padding:12px;display:flex;justify-content:center;gap:8px">
+          <button class="btn btn-outline btn-sm" id="prevBtn" onclick="changePage(-1)">◀ הקודם</button>
+          <span id="pageInfo" style="padding:8px;font-size:13px"></span>
+          <button class="btn btn-outline btn-sm" id="nextBtn" onclick="changePage(1)">הבא ▶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sources -->
+    <div id="sec-sources" class="section">
+      <div class="page-header">
+        <h1>🌐 ניהול מקורות</h1>
+        <button class="btn btn-primary" onclick="scanAll()">🔍 סרוק הכל</button>
+      </div>
+      <div id="sourcesGrid">טוען...</div>
+    </div>
+
+    <!-- Archive -->
+    <div id="sec-archive" class="section">
+      <div class="page-header"><h1>🗄️ ארכיון היסטורי</h1></div>
+      <div class="panel">
+        <div class="panel-header"><h3>ייבוא ידיעות היסטוריות</h3></div>
+        <div class="panel-body">
+          <p style="font-size:14px;margin-bottom:16px;color:#555">
+            בחר מקור לייבוא ידיעות היסטוריות ממנו. התהליך עשוי לקחת זמן רב.
+          </p>
+          <div style="display:flex;gap:12px;align-items:flex-end">
+            <div class="form-group" style="margin:0;flex:1">
+              <label>מקור לייבוא</label>
+              <select id="importSourceId" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:6px">
+                <option value="">בחר מקור...</option>
+              </select>
+            </div>
+            <button class="btn btn-primary" onclick="startImport()">▶ התחל ייבוא</button>
+          </div>
+          <div id="importStatus" style="margin-top:16px"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3>סשנים של ייבוא</h3></div>
+        <div class="panel-body" id="importSessions"><p style="color:#888;font-size:13px">-</p></div>
+      </div>
+    </div>
+
+    <!-- Emergency -->
+    <div id="sec-emergency" class="section">
+      <div class="page-header"><h1>🚨 הודעות חירום</h1></div>
+      <div class="panel">
+        <div class="panel-header"><h3>הוספת הודעת חירום</h3></div>
+        <div class="panel-body">
+          <div class="alert alert-info" style="margin-bottom:16px">
+            הודעת חירום תושמע לפני כל ידיעה בקו הטלפוני, בעדיפות עליונה.
+          </div>
+          <div class="form-group">
+            <label>כותרת</label>
+            <input type="text" id="emTitle" placeholder="כותרת הודעת החירום">
+          </div>
+          <div class="form-group">
+            <label>תוכן</label>
+            <textarea id="emContent" rows="4" placeholder="תוכן ההודעה" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px"></textarea>
+          </div>
+          <div class="form-group">
+            <label>תוקף עד (אופציונלי)</label>
+            <input type="datetime-local" id="emEndsAt" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:6px">
+          </div>
+          <button class="btn btn-danger" onclick="createEmergency()">🚨 פרסם הודעת חירום</button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3>הודעות פעילות</h3></div>
+        <div class="panel-body" id="emergencyList">טוען...</div>
+      </div>
+    </div>
+
+    <!-- Yemot -->
+    <div id="sec-yemot" class="section">
+      <div class="page-header"><h1>📞 ימות המשיח</h1></div>
+      <div class="panel">
+        <div class="panel-header"><h3>מבנה השלוחות</h3></div>
+        <div class="panel-body">
+          <table class="data-table">
+            <thead><tr><th>שלוחה</th><th>תפקיד</th><th>IVR path</th></tr></thead>
+            <tbody>
+              <tr><td><strong>תפריט ראשי</strong></td><td>כניסה</td><td><code>ivr2:/1</code></td></tr>
+              <tr><td>1</td><td>עדכוני חדשות אחרונים</td><td><code>ivr2:/1/1</code> → <code>/ivr/news</code></td></tr>
+              <tr><td>2</td><td>מבזקי חדשות</td><td><code>ivr2:/1/2</code></td></tr>
+              <tr><td>3</td><td>מהדורת חדשות קולית</td><td><code>ivr2:/1/3</code></td></tr>
+              <tr><td>4</td><td>ארכיון לפי תאריך</td><td><code>ivr2:/1/4</code> → <code>/ivr/archive</code></td></tr>
+              <tr><td>5</td><td>חדשות לפי קטגוריה</td><td><code>ivr2:/1/5</code></td></tr>
+              <tr><td>6</td><td>חדשות לפי שכונה</td><td><code>ivr2:/1/6</code></td></tr>
+              <tr><td>7</td><td>עדכונים מאז האזנה אחרונה</td><td><code>ivr2:/1/7</code> → <code>/ivr/since-last</code></td></tr>
+              <tr><td>8</td><td>סיכום יומי</td><td><code>ivr2:/1/8</code></td></tr>
+              <tr><td>9</td><td>ידיעות מועדפות</td><td><code>ivr2:/1/9</code></td></tr>
+              <tr><td>0</td><td>תפריט ראשי</td><td><code>ivr2:/1</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3>קובץ ext.ini - שלוחה ראשית</h3></div>
+        <div class="panel-body">
+          <pre style="background:#f8f9fa;padding:16px;border-radius:6px;font-size:13px;overflow-x:auto">; /ext.ini - שלוחה ראשית
+type=menu
+M1000=תפריט ראשי מודיעין עילית אונליין
+1=1
+2=2
+3=3
+4=4
+5=5
+6=6
+7=7
+8=8
+9=9</pre>
+          <pre style="background:#f8f9fa;padding:16px;border-radius:6px;font-size:13px;overflow-x:auto;margin-top:12px">; /1/ext.ini - שלוחת חדשות
+type=api
+api_link=https://YOUR-SERVER.onrender.com/ivr/news</pre>
+          <pre style="background:#f8f9fa;padding:16px;border-radius:6px;font-size:13px;overflow-x:auto;margin-top:12px">; /7/ext.ini - עדכונים מאז האזנה אחרונה
+type=api
+api_link=https://YOUR-SERVER.onrender.com/ivr/since-last
+api_phone_send=yes</pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- Logs -->
+    <div id="sec-logs" class="section">
+      <div class="page-header">
+        <h1>📋 לוגי מערכת</h1>
+        <div style="display:flex;gap:8px">
+          <select id="logLevel" onchange="loadLogs()" style="padding:8px;border:1px solid var(--border);border-radius:6px">
+            <option value="">כל הרמות</option>
+            <option value="error">שגיאות</option>
+            <option value="warn">אזהרות</option>
+            <option value="info">מידע</option>
+          </select>
+          <button class="btn btn-outline btn-sm" onclick="loadLogs()">🔄 רענן</button>
+        </div>
+      </div>
+      <div id="logsContainer" style="max-height:600px;overflow-y:auto">טוען...</div>
+    </div>
+  </div>
+</div>
+
 <script>
-let pass="";
-async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{"Content-Type":"application/json","x-admin-password":pass,...opts.headers}});const d=await r.json();if(!r.ok)throw Error(d.error||"שגיאה");return d}
-async function login(){pass=document.getElementById("password").value;try{await loadAll();document.getElementById("login").classList.add("hidden");document.getElementById("app").classList.remove("hidden")}catch(e){document.getElementById("loginError").textContent=e.message}}
-function showTab(name,btn){document.querySelectorAll('[id^="tab-"]').forEach(x=>x.classList.add("hidden"));document.getElementById("tab-"+name).classList.remove("hidden");document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));btn.classList.add("active")}
-async function loadAll(){const [s,a,m]=await Promise.all([api("/api/status"),api("/api/articles"),api("/api/messages")]);countArticles.textContent=s.articles;countMessages.textContent=m.length;lastSync.textContent=s.lastSync?new Date(s.lastSync).toLocaleString("he-IL"):"טרם סונכרן";sourceUrl.value=s.sourceUrl;articles.innerHTML=a.map(x=>'<div class="item"><span class="pill">'+esc(x.category)+'</span><h3>'+esc(x.title)+'</h3><p>'+esc((x.fullText||x.summary||"").slice(0,260))+'</p><div class="actions">'+(x.url?'<a href="'+esc(x.url)+'" target="_blank" rel="noopener">פתיחת כתבה</a>':"")+' <button class="danger" onclick="deleteArticle(\''+x.id+'\')">מחיקה</button></div></div>').join("")||'<p class="muted">עדיין לא נאספו ידיעות. ניתן להפעיל סנכרון או להוסיף ידיעה ידנית.</p>';messages.innerHTML=m.map(x=>'<div class="item"><p>'+esc(x.text)+'</p><span class="pill">'+(x.active?"פעילה":"לא פעילה")+'</span> <button class="danger" onclick="deleteMessage(\''+x.id+'\')">מחיקה</button></div>').join("")}
-function esc(s){return String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-async function syncNow(){try{const r=await api("/api/sync",{method:"POST"});alert("הסנכרון הסתיים. נמצאו "+r.found+" ידיעות, נוספו "+r.added+".");await loadAll()}catch(e){alert("הסנכרון נכשל: "+e.message)}}
-async function addArticle(){try{await api("/api/articles",{method:"POST",body:JSON.stringify({title:newTitle.value,category:newCategory.value,url:newUrl.value,fullText:newText.value,audioUrl:newAudio.value})});newTitle.value=newUrl.value=newText.value=newAudio.value="";alert("הידיעה נשמרה");await loadAll();showTab("articles",document.querySelector(".tab"))}catch(e){alert(e.message)}}
-async function deleteArticle(id){if(confirm("למחוק את הידיעה?")){await api("/api/articles/"+id,{method:"DELETE"});await loadAll()}}
-async function addMessage(){try{await api("/api/messages",{method:"POST",body:JSON.stringify({text:messageText.value})});messageText.value="";await loadAll()}catch(e){alert(e.message)}}
-async function deleteMessage(id){if(confirm("למחוק את ההודעה?")){await api("/api/messages/"+id,{method:"DELETE"});await loadAll()}}
-async function saveSource(){try{await api("/api/settings/source",{method:"POST",body:JSON.stringify({url:sourceUrl.value})});alert("מקור החדשות נשמר")}catch(e){alert(e.message)}}
-</script></body></html>
+let token = localStorage.getItem('admin_token');
+let currentPage = 0;
+let currentSection = 'dashboard';
+
+// === Auth ===
+async function doLogin() {
+  const user = document.getElementById('loginUser').value;
+  const pass = document.getElementById('loginPass').value;
+  
+  try {
+    const res = await fetch('/api/admin/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: user, password: pass })
+    });
+    const data = await res.json();
+    
+    if (data.token) {
+      token = data.token;
+      localStorage.setItem('admin_token', token);
+      showApp();
+    } else {
+      document.getElementById('loginError').style.display = 'block';
+      document.getElementById('loginError').textContent = 'פרטי כניסה שגויים';
+    }
+  } catch (err) {
+    document.getElementById('loginError').style.display = 'block';
+    document.getElementById('loginError').textContent = 'שגיאת חיבור: ' + err.message;
+  }
+}
+
+function logout() {
+  localStorage.removeItem('admin_token');
+  location.reload();
+}
+
+function showApp() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  loadDashboard();
+  loadSources();
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch('/api/admin' + path, {
+    headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', ...opts.headers },
+    ...opts
+  });
+  if (res.status === 401) { logout(); throw new Error('פג תוקף'); }
+  return res.json();
+}
+
+// === Navigation ===
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + name)?.classList.add('active');
+  event?.currentTarget?.classList.add('active');
+  currentSection = name;
+  
+  if (name === 'articles') loadArticles();
+  if (name === 'logs') loadLogs();
+  if (name === 'emergency') loadEmergency();
+  if (name === 'archive') loadImportSources();
+}
+
+// === Dashboard ===
+async function loadDashboard() {
+  try {
+    const [stats, dash] = await Promise.all([
+      api('/stats'),
+      api('/dashboard')
+    ]);
+    
+    document.getElementById('st-total').textContent = stats.total_articles || 0;
+    document.getElementById('st-today').textContent = stats.articles_today || 0;
+    document.getElementById('st-audio').textContent = stats.with_audio || 0;
+    document.getElementById('st-listeners').textContent = stats.total_listeners || 0;
+    document.getElementById('st-listens').textContent = stats.listens_today || 0;
+    document.getElementById('st-sources').textContent = stats.active_sources || 0;
+    document.getElementById('st-emergency').textContent = dash.active_emergency || 0;
+    
+    const q = dash.system?.audioQueue || {};
+    document.getElementById('q-queued').textContent = q.queued || 0;
+    document.getElementById('q-processed').textContent = q.processed || 0;
+    document.getElementById('q-failed').textContent = q.failed || 0;
+    document.getElementById('q-uptime').textContent = Math.round((dash.system?.uptime || 0) / 60);
+    
+    const dbOk = dash.system?.db?.status === 'ok';
+    document.getElementById('dbStatus').innerHTML = `<span class="badge ${dbOk ? 'ok' : 'error'}">DB: ${dbOk ? 'מחובר' : 'שגיאה'}</span>`;
+    
+    const ym = dash.system?.yemot?.connected;
+    document.getElementById('yemotStatus').innerHTML = `<span class="badge ${ym ? 'ok' : 'warning'}">ימות: ${ym ? 'מחובר' : 'לא מוגדר'}</span>`;
+    
+    const errors = dash.recent_errors || [];
+    document.getElementById('recentErrors').innerHTML = errors.length
+      ? errors.map(e => `<div class="log-entry error">${e.created_at ? new Date(e.created_at).toLocaleString('he-IL') : ''} – ${e.message}</div>`).join('')
+      : '<p style="color:#888;font-size:13px">אין שגיאות אחרונות ✅</p>';
+    
+    document.getElementById('lastUpdate').textContent = 'עודכן: ' + new Date().toLocaleTimeString('he-IL');
+  } catch (err) {
+    showAlert('שגיאה בטעינת לוח הבקרה: ' + err.message, 'error');
+  }
+}
+
+function showAlert(msg, type = 'info') {
+  const area = document.getElementById('alertArea');
+  area.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+  setTimeout(() => area.innerHTML = '', 5000);
+}
+
+async function scanAll() {
+  showAlert('סריקת כל המקורות מתחילה ברקע...', 'info');
+  try {
+    await api('/scan-all', { method: 'POST' });
+    showAlert('הסריקה החלה! בדוק את הלוגים למעקב.', 'success');
+  } catch (err) {
+    showAlert('שגיאה: ' + err.message, 'error');
+  }
+}
+
+// === Articles ===
+async function loadArticles() {
+  const q = document.getElementById('searchQ')?.value || '';
+  const cat = document.getElementById('filterCat')?.value || '';
+  
+  document.getElementById('articlesBody').innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;color:#888">טוען...</td></tr>';
+  
+  try {
+    const params = new URLSearchParams({ page: currentPage, limit: 50 });
+    if (q) params.set('q', q);
+    if (cat) params.set('category', cat);
+    
+    const articles = await api(`/articles?${params}`);
+    
+    document.getElementById('pageInfo').textContent = `עמוד ${currentPage + 1}`;
+    document.getElementById('articlesBody').innerHTML = articles.map(a => `
+      <tr>
+        <td style="max-width:300px"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${a.title}">${a.title}</div></td>
+        <td><small style="color:#888">${a.source_name || '-'}</small></td>
+        <td><span class="badge info">${a.category || '-'}</span></td>
+        <td><small>${a.neighborhood || '-'}</small></td>
+        <td><small>${a.published_at ? new Date(a.published_at).toLocaleDateString('he-IL') : '-'}</small></td>
+        <td>${a.has_audio ? '🔊' : '⏳'}</td>
+        <td>${a.listen_count || 0}</td>
+        <td style="white-space:nowrap">
+          ${!a.has_audio ? `<button class="btn btn-sm btn-warning" onclick="createAudio('${a.id}')">🔊 צור שמע</button>` : ''}
+          <button class="btn btn-sm btn-outline" onclick="deleteArticle('${a.id}')" style="color:var(--danger)">🗑️</button>
+        </td>
+      </tr>
+    `).join('') || '<tr><td colspan="8" style="text-align:center;padding:20px;color:#888">אין ידיעות</td></tr>';
+  } catch (err) {
+    document.getElementById('articlesBody').innerHTML = `<tr><td colspan="8" style="color:red;text-align:center;padding:20px">שגיאה: ${err.message}</td></tr>`;
+  }
+}
+
+function searchArticles() { currentPage = 0; clearTimeout(window._st); window._st = setTimeout(loadArticles, 500); }
+function changePage(d) { currentPage = Math.max(0, currentPage + d); loadArticles(); }
+
+async function createAudio(id) {
+  if (!confirm('ליצור קובץ שמע לידיעה זו?')) return;
+  await api(`/articles/${id}/audio`, { method: 'POST' });
+  showAlert('עיבוד שמע התחיל ברקע', 'success');
+}
+
+async function deleteArticle(id) {
+  if (!confirm('למחוק ידיעה זו?')) return;
+  await api(`/articles/${id}`, { method: 'DELETE' });
+  loadArticles();
+}
+
+// === Sources ===
+async function loadSources() {
+  const sources = await api('/sources');
+  
+  document.getElementById('sourcesGrid').innerHTML = sources.map(s => `
+    <div class="source-card">
+      <div class="source-card-header">
+        <div>
+          <div class="source-card-name">${s.name}</div>
+          <div class="source-card-url">${s.url}</div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span class="badge ${s.is_active ? 'ok' : 'error'}">${s.is_active ? 'פעיל' : 'מושהה'}</span>
+          <button class="btn btn-sm btn-outline" onclick="toggleSource(${s.id}, ${!s.is_active})">${s.is_active ? '⏸ השהה' : '▶ הפעל'}</button>
+          <button class="btn btn-sm btn-primary" onclick="scanSource(${s.id})">🔍 סרוק</button>
+        </div>
+      </div>
+      <div class="source-card-stats">
+        <span>📰 ${s.article_count || 0} ידיעות</span>
+        <span>🕐 ${s.last_scanned_at ? 'סריקה: ' + new Date(s.last_scanned_at).toLocaleString('he-IL') : 'טרם נסרק'}</span>
+        <span>⏱️ כל ${s.scan_interval_minutes} דקות</span>
+        ${s.error_count ? `<span style="color:var(--danger)">⚠️ ${s.error_count} שגיאות</span>` : ''}
+      </div>
+      ${s.last_error ? `<div style="font-size:11px;color:var(--danger);margin-top:4px">שגיאה אחרונה: ${s.last_error}</div>` : ''}
+    </div>
+  `).join('');
+  
+  // טעינת מקורות לרשימת ייבוא
+  const sel = document.getElementById('importSourceId');
+  if (sel) {
+    sel.innerHTML = '<option value="">בחר מקור...</option>' + sources.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  }
+}
+
+async function toggleSource(id, active) {
+  await api(`/sources/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: active }) });
+  loadSources();
+}
+
+async function scanSource(id) {
+  await api(`/sources/${id}/scan`, { method: 'POST' });
+  showAlert('סריקה התחילה ברקע', 'info');
+}
+
+// === Import ===
+async function startImport() {
+  const id = document.getElementById('importSourceId').value;
+  if (!id) return alert('בחר מקור');
+  
+  if (!confirm('להתחיל ייבוא היסטורי? תהליך זה עשוי לקחת זמן רב.')) return;
+  
+  document.getElementById('importStatus').innerHTML = '<div class="alert alert-info">ייבוא היסטורי התחיל ברקע. ניתן לעקוב בלוגים.</div>';
+  await api(`/sources/${id}/import`, { method: 'POST' });
+}
+
+function loadImportSources() { loadSources(); }
+
+// === Emergency ===
+async function loadEmergency() {
+  const msgs = await api('/emergency');
+  document.getElementById('emergencyList').innerHTML = msgs.length
+    ? msgs.map(m => `
+      <div style="border:1px solid ${m.is_active ? 'var(--danger)' : 'var(--border)'};border-radius:8px;padding:12px;margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>${m.title}</strong>
+          <div style="display:flex;gap:8px">
+            <span class="badge ${m.is_active ? 'emergency' : 'info'}">${m.is_active ? 'פעיל' : 'כבוי'}</span>
+            <button class="btn btn-sm btn-outline" onclick="toggleEmergency(${m.id}, ${!m.is_active})">${m.is_active ? '⏸ כבה' : '▶ הפעל'}</button>
+          </div>
+        </div>
+        ${m.content ? `<p style="font-size:13px;color:#555;margin-top:4px">${m.content}</p>` : ''}
+        <div style="font-size:11px;color:#888;margin-top:4px">${m.created_at ? new Date(m.created_at).toLocaleString('he-IL') : ''}</div>
+      </div>
+    `).join('')
+    : '<p style="color:#888;font-size:13px">אין הודעות חירום פעילות ✅</p>';
+}
+
+async function createEmergency() {
+  const title = document.getElementById('emTitle').value;
+  if (!title) return alert('חסרה כותרת');
+  
+  await api('/emergency', {
+    method: 'POST',
+    body: JSON.stringify({
+      title,
+      content: document.getElementById('emContent').value,
+      ends_at: document.getElementById('emEndsAt').value || null
+    })
+  });
+  
+  showAlert('הודעת חירום נוצרה!', 'success');
+  document.getElementById('emTitle').value = '';
+  document.getElementById('emContent').value = '';
+  loadEmergency();
+}
+
+async function toggleEmergency(id, active) {
+  await api(`/emergency/${id}`, { method: 'PATCH', body: JSON.stringify({ is_active: active }) });
+  loadEmergency();
+}
+
+// === Logs ===
+async function loadLogs() {
+  const level = document.getElementById('logLevel')?.value || '';
+  const logs = await api(`/logs?limit=100${level ? '&level=' + level : ''}`);
+  
+  document.getElementById('logsContainer').innerHTML = logs.map(l => `
+    <div class="log-entry ${l.level}">
+      <span style="color:#888;font-size:11px">${new Date(l.created_at).toLocaleString('he-IL')} [${l.category || '-'}]</span>
+      ${l.message}
+    </div>
+  `).join('') || '<p style="color:#888;text-align:center;padding:20px">אין לוגים</p>';
+}
+
+// === Init ===
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('loginScreen').style.display !== 'none') doLogin();
+});
+
+if (token) {
+  showApp();
+} 
+
+// Auto-refresh dashboard every 30s
+setInterval(() => {
+  if (currentSection === 'dashboard') loadDashboard();
+}, 30000);
+</script>
+</body>
+</html>

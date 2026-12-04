@@ -1,19 +1,45 @@
 {
-  "name": "news-modiin-illit-ivr",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Automated Modi'in Illit news IVR and admin dashboard",
-  "main": "server.js",
+  "name": "modiin-elite-online",
+  "version": "2.0.0",
+  "description": "מודיעין עילית אונליין - מערכת חדשות טלפונית חכמה",
+  "main": "src/server.js",
   "scripts": {
-    "start": "node server.js",
-    "check": "node --check server.js && node --check src/store.js && node --check src/scraper.js && node --check src/discovery.js && node --check src/ivr.js"
-  },
-  "engines": {
-    "node": ">=20"
+    "start": "node src/server.js",
+    "dev": "nodemon src/server.js",
+    "worker": "node src/workers/newsWorker.js",
+    "migrate": "node migrations/run.js",
+    "test": "node scripts/test-system.js"
   },
   "dependencies": {
-    "cheerio": "^1.0.0",
-    "express": "^4.21.2",
-    "helmet": "^8.0.0"
+    "express": "^4.18.2",
+    "pg": "^8.11.3",
+    "node-cron": "^3.0.3",
+    "axios": "^1.6.2",
+    "cheerio": "^1.0.0-rc.12",
+    "rss-parser": "^3.13.0",
+    "node-fetch": "^2.7.0",
+    "dotenv": "^16.3.1",
+    "winston": "^3.11.0",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "express-rate-limit": "^7.1.5",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^1.4.5-lts.1",
+    "node-html-parser": "^6.1.12",
+    "xml2js": "^0.6.2",
+    "crypto": "^1.0.1",
+    "moment-timezone": "^0.5.43",
+    "uuid": "^9.0.1",
+    "bottleneck": "^2.19.5",
+    "p-queue": "^6.6.2",
+    "sharp": "^0.33.0",
+    "node-cache": "^5.1.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }

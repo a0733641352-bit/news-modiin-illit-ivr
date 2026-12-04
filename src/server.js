@@ -1,0 +1,67 @@
+/**
+ * שרת ראשי - מודיעין עילית אונליין
+ */
+
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const path = require('path');
+const logger = require('./logger');
+const db = require('./db');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// === Middleware ===
+app.use(helmet({ contentSecurityPolicy: false }));
+app.use(cors({ origin: process.env.ALLOWED_ORIGINS || '*' }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, '../public')));
+
+// Rate limiting
+const limiter = rateLimit({ windowMs: 60000, max: 200, message: 'יותר מדי בקשות' });
+app.use('/api/', limiter);
+
+// === Routes ===
+const adminRoutes = require('./api/admin');
+const articlesRoutes = require('./api/articles');
+const sourcesRoutes = require('./api/sources');
+const ivrRoutes = require('./yemot/ivr-handler');
+
+app.use('/api/admin', adminRoutes);
+app.use('/api/articles', articlesRoutes);
+app.use('/api/sources', sourcesRoutes);
+app.use('/ivr', ivrRoutes); // ימות המשיח
+
+// === Health Check ===
+app.get('/health', async (req, res) => {
+  const dbHealth = await db.healthCheck();
+  res.json({
+    status: 'ok',
+    service: 'מודיעין עילית אונליין',
+    version: '2.0.0',
+    timestamp: new Date().toISOString(),
+    db: dbHealth,
+  });
+});
+
+// === Dashboard ===
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, '../public/index.html'));
+});
+
+// === הפעלת Worker ===
+if (process.env.RUN_WORKER !== 'false') {
+  const { startWorker } = require('./workers/newsWorker');
+  startWorker();
+}
+
+// === הפעלת שרת ===
+app.listen(PORT, () => {
+  logger.info(`מודיעין עילית אונליין פועל על פורט ${PORT}`);
+});
+
+module.exports = app;
