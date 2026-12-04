@@ -21,7 +21,17 @@ function auth(req, res, next) {
   if (crypto.timingSafeEqual(Buffer.from(String(token).padEnd(128).slice(0,128)), Buffer.from(password.padEnd(128).slice(0,128)))) return next();
   return res.status(401).json({ error: "סיסמה שגויה" });
 }
-app.get("/health", (_, res) => res.json({ ok: true, service: "news-modiin-illit-ivr", time: new Date().toISOString() }));
+app.get("/health", (_, res) => {
+  const db = store.read();
+  const fullTextCount = db.articles.filter(a => String(a.fullText || a.content || "").trim().length >= 60).length;
+  res.json({
+    ok: true, service: "news-modiin-illit-ivr", time: new Date().toISOString(),
+    archive: {
+      totalArticles: db.articles.length, fullTextArticles: fullTextCount,
+      lastSync: db.lastSync || null, lastImport: db.archiveImport || null
+    }
+  });
+});
 app.get("/api/status", auth, (_, res) => {
   const db = store.read();
   res.json({ articles: db.articles.length, messages: db.messages.length, lastSync: db.lastSync, sourceUrl: db.settings.sourceUrl });
@@ -92,7 +102,11 @@ app.all("/yemot/*", ivrHandle);
 app.listen(port, () => {
   console.log("News IVR listening on", port);
   const minutes = Math.max(5, Number(process.env.SCRAPE_INTERVAL_MINUTES || 5));
-  setTimeout(() => scrape().catch(e => console.error("Initial scrape:", e.message)), 8000);
+  setTimeout(() => scrape()
+    .then(report => console.log("ARCHIVE_IMPORT", JSON.stringify(report)))
+    .catch(e => console.error("Initial scrape:", e.message)), 8000);
   setTimeout(() => discoverArchive().then(report => console.log("ARCHIVE_DISCOVERY", JSON.stringify(report))).catch(e => console.error("Archive discovery:", e.message)), 12000);
-  setInterval(() => scrape().catch(e => console.error("Scheduled scrape:", e.message)), minutes * 60 * 1000);
+  setInterval(() => scrape()
+    .then(report => console.log("ARCHIVE_IMPORT", JSON.stringify(report)))
+    .catch(e => console.error("Scheduled scrape:", e.message)), minutes * 60 * 1000);
 });
