@@ -255,6 +255,78 @@ function validateYemotRequest(req, res, next) {
   next();
 }
 
+
+// --- נתיב אחיד: ניתן לחבר כל שלוחה לכל מצב באמצעות פרמטר mode ---
+// דוגמאות: /ivr?mode=news | /ivr?mode=archive | /ivr?mode=since-last
+router.get('/', async (req, res) => {
+  const mode = String(req.query.mode || req.query.action || 'news').toLowerCase();
+  const phone = req.query.ApiPhone || req.query.phone || 'unknown';
+  const pageNum = Math.max(0, parseInt(req.query.page, 10) || 0);
+
+  try {
+    let articles = [];
+
+    if (mode === 'news' || mode === 'latest') {
+      articles = await getLatestArticles(1, pageNum);
+    } else if (mode === 'archive') {
+      const params = [];
+      let where = 'WHERE is_deleted = false';
+      for (const key of ['year', 'month', 'day']) {
+        if (req.query[key]) {
+          params.push(Number(req.query[key]));
+          const column = key === 'year' ? 'YEAR' : key === 'month' ? 'MONTH' : 'DAY';
+          where += ` AND EXTRACT(${column} FROM published_at) = ${params.length}`;
+        }
+      }
+      params.push(1, pageNum);
+      const result = await db.query(
+        `SELECT id, title, summary_for_tts, summary, content FROM articles ${where}
+         ORDER BY published_at DESC LIMIT ${params.length - 1} OFFSET ${params.length}`,
+        params
+      );
+      articles = result.rows;
+    } else if (mode === 'since-last') {
+      const listener = await getOrCreateListener(phone);
+      if (listener.last_listened_at) {
+        const result = await db.query(
+          `SELECT id, title, summary_for_tts, summary, content FROM articles
+           WHERE is_deleted = false AND ingested_at > $1
+           ORDER BY published_at DESC LIMIT 10`,
+          [listener.last_listened_at]
+        );
+        articles = result.rows;
+      } else {
+        articles = await getLatestArticles(5);
+      }
+    } else {
+      return res.status(400).type('text/plain; charset=utf-8')
+        .send(readText('סוג השלוחה אינו מוכר. יש לבדוק את פרמטר mode.'));
+    }
+
+    if (!articles.length) {
+      return res.type('text/plain; charset=utf-8')
+        .send(readText(mode === 'archive' ? 'אין ידיעות בארכיון' : 'אין כרגע ידיעות חדשות'));
+    }
+
+    const listener = await getOrCreateListener(phone);
+    const lines = [getIntroText()];
+    for (const article of articles.slice(0, mode === 'since-last' ? 10 : 1)) {
+      if (mode !== 'archive' && mode !== 'since-last') {
+        await recordListen(listener.id, article.id);
+      }
+      lines.push([article.title, article.summary_for_tts || article.summary || article.content]
+        .filter(Boolean).join('. '));
+    }
+
+    const response = lines.map(readText).join('\n');
+    return res.type('text/plain; charset=utf-8').send(response);
+  } catch (error) {
+    logger.error('listen', `שגיאה בנתיב השלוחה האחיד: ${error.message}`);
+    return res.status(500).type('text/plain; charset=utf-8')
+      .send(readText('אירעה תקלה זמנית בקו. נא לנסות שוב מאוחר יותר.'));
+  }
+});
+
 module.exports = router;
 module.exports.readText = readText;
 module.exports.validateYemotRequest = validateYemotRequest;
