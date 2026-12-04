@@ -82,13 +82,13 @@ async function discoverArchive() {
     try {
       const result = await get(scriptUrl, 20000);
       const source = result.text.slice(0, 3000000);
-      const projectMatch = source.match(/projectId\\s*:\\s*["'`]([^"'`]+)["'`]/i);
+      const projectMatch = source.match(/projectId\s*:\s*["'`]([^"'`]+)["'`]/i);
       if (projectMatch && !report.firebaseProjectId) report.firebaseProjectId = projectMatch[1];
       const collectionPatterns = [
-        /\\bcollection\\s*\\(\\s*(?:[A-Za-z_$][\\w$]*\\s*,\\s*)?["'`]([^"'`]{1,100})["'`]/gi,
-        /\\.collection\\s*\\(\\s*["'`]([^"'`]{1,100})["'`]/gi,
-        /\\bcollectionGroup\\s*\\(\\s*["'`]([^"'`]{1,100})["'`]/gi,
-        /\\/documents\\/([A-Za-z0-9_-]{1,100})/g
+        /\bcollection\s*\(\s*(?:[A-Za-z_$][\w$]*\s*,\s*)?["'`]([^"'`]{1,100})["'`]/gi,
+        /\.collection\s*\(\s*["'`]([^"'`]{1,100})["'`]/gi,
+        /\bcollectionGroup\s*\(\s*["'`]([^"'`]{1,100})["'`]/gi,
+        /\/documents\/([A-Za-z0-9_-]{1,100})/g
       ];
       for (const pattern of collectionPatterns) {
         let found;
