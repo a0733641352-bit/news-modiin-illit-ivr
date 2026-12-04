@@ -278,10 +278,9 @@ router.get('/', async (req, res) => {
           where += ` AND EXTRACT(${column} FROM published_at) = ${params.length}`;
         }
       }
-      params.push(1, pageNum);
       const result = await db.query(
         `SELECT id, title, summary_for_tts, summary, content FROM articles ${where}
-         ORDER BY published_at DESC LIMIT ${params.length - 1} OFFSET ${params.length}`,
+         ORDER BY published_at DESC LIMIT 1 OFFSET ${pageNum}`,
         params
       );
       articles = result.rows;
