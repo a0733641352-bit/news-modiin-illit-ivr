@@ -130,7 +130,7 @@ async function saveArticle(article, sourceId) {
       article.publishedDate || new Date().toISOString().split('T')[0],
       article.imageUrl || null,
       article.content ? 'full' : 'title_only',
-      [article.url],
+      JSON.stringify([article.url]),
     ]
   );
 

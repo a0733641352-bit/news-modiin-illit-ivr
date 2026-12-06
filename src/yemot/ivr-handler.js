@@ -7,19 +7,14 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db');
 const logger = require('../logger');
+const { generateTimeAudio } = require('../audio/tts-engine');
+const path = require('path');
+const fs = require('fs');
 const momentTz = require('moment-timezone');
 
 // === עזרים ===
 function getIsraelTime() {
   return momentTz().tz('Asia/Jerusalem');
-}
-
-function readText(text) {
-  const safeText = String(text || 'אין כרגע מידע להשמעה')
-    .replace(/[&\r\n<>]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return `read=t-${safeText}=ROUTE,,1,1,NO,yes`;
 }
 
 function timeToHebrew(time) {
@@ -49,10 +44,20 @@ function timeToHebrew(time) {
   return `${hStr} ${mStr}`;
 }
 
-// פתיח דינמי באמצעות מנוע ה-TTS של ימות המשיח
-function getIntroText() {
+// יצירת/קבלת פתיח קולי דינמי
+async function getOrCreateIntroAudio() {
   const time = getIsraelTime();
-  return `מודיעין עילית אונליין, השעה: ${timeToHebrew(time)}.`;
+  const timeKey = `${time.hours()}_${Math.floor(time.minutes() / 5) * 5}`; // רענון כל 5 דקות
+  const introPath = path.join(process.env.AUDIO_STORAGE_PATH || './audio_files', 'intros', `intro_${timeKey}.wav`);
+  
+  if (!fs.existsSync(introPath)) {
+    const timeText = timeToHebrew(time);
+    const introText = `מודיעין עילית אונליין, השעה: ${timeText}.`;
+    
+    await generateTimeAudio(introText, introPath);
+  }
+  
+  return introPath;
 }
 
 // קבלת/יצירת מאזין
@@ -80,7 +85,9 @@ async function recordListen(listenerId, articleId) {
 // קבלת ידיעות אחרונות
 async function getLatestArticles(limit = 10, offset = 0) {
   const res = await db.query(
-    `SELECT id, title, summary_for_tts, summary, content, published_at, category, neighborhood, is_emergency\n     FROM articles\n     WHERE is_deleted = false
+    `SELECT id, title, summary_for_tts, audio_file_path, published_at, category, neighborhood, is_emergency
+     FROM articles 
+     WHERE is_deleted = false AND audio_file_path IS NOT NULL
      ORDER BY is_emergency DESC, published_at DESC
      LIMIT $1 OFFSET $2`,
     [limit, offset]
@@ -130,13 +137,18 @@ router.get('/news', async (req, res) => {
     }
     
     const article = articles[0];
+    const introPath = await getOrCreateIntroAudio();
+    
     // רישום האזנה
     await recordListen(listener.id, article.id);
     
-    // בניית תגובה: פתיח וידיעה באמצעות TTS של ימות המשיח
-    let response = readText(getIntroText()) + '\\n';
-    response += readText([article.title, article.summary_for_tts || article.summary || article.content].filter(Boolean).join('. ')) + '\\n';
-
+    // בניית תגובה: פתיח + ידיעה
+    let response = '';
+    if (fs.existsSync(introPath)) {
+      response += `read=${introPath.replace(process.cwd(), 'ivr2:')},1,2,yes,no\n`;
+    }
+    response += `read=${article.audio_file_path},1,2,yes,no\n`;
+    
     // הקשות ניווט
     response += `tap=1,ivr2:/1/api/news?page=${pageNum + 1}\n`; // ידיעה הבאה
     response += `tap=0,ivr2:/1\n`; // תפריט ראשי
@@ -155,7 +167,7 @@ router.get('/archive', async (req, res) => {
   const pageNum = parseInt(page) || 0;
   
   try {
-    let whereClause = 'WHERE is_deleted = false';
+    let whereClause = 'WHERE is_deleted = false AND audio_file_path IS NOT NULL';
     const params = [];
     
     if (year) { params.push(year); whereClause += ` AND EXTRACT(YEAR FROM published_at) = $${params.length}`; }
@@ -164,7 +176,7 @@ router.get('/archive', async (req, res) => {
     
     params.push(1, pageNum);
     const res2 = await db.query(
-      `SELECT id, title, summary_for_tts, summary, content FROM articles ${whereClause}
+      `SELECT id, title, audio_file_path FROM articles ${whereClause}
        ORDER BY published_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params
     );
@@ -174,8 +186,13 @@ router.get('/archive', async (req, res) => {
     }
     
     const article = res2.rows[0];
-    let response = readText(getIntroText()) + '\\n';
-    response += readText([article.title, article.summary_for_tts || article.summary || article.content].filter(Boolean).join('. ')) + '\\n';
+    const introPath = await getOrCreateIntroAudio();
+    
+    let response = '';
+    if (fs.existsSync(introPath)) {
+      response += `read=${introPath.replace(process.cwd(), 'ivr2:')},1,2,yes,no\n`;
+    }
+    response += `read=${article.audio_file_path},1,2,yes,no\n`;
     response += `tap=1,ivr2:/1/api/archive?year=${year || ''}&month=${month || ''}&day=${day || ''}&page=${pageNum + 1}\n`;
     response += `tap=0,ivr2:/1\n`;
     
@@ -198,7 +215,8 @@ router.get('/since-last', async (req, res) => {
     let articles;
     if (lastListened) {
       const r = await db.query(
-        `SELECT id, title, summary_for_tts, summary, content FROM articles\n         WHERE is_deleted = false
+        `SELECT id, audio_file_path FROM articles 
+         WHERE is_deleted = false AND audio_file_path IS NOT NULL
          AND ingested_at > $1 ORDER BY published_at DESC LIMIT 20`,
         [lastListened]
       );
@@ -211,12 +229,17 @@ router.get('/since-last', async (req, res) => {
       return res.type('text').send('read=ivr2:/1/no_new_news.wav,1,2,yes,no\ngo_to_folder=ivr2:/1');
     }
     
-    // השמעה רציפה באמצעות מנוע ה-TTS של ימות המשיח
-    let response = readText(getIntroText()) + '\\n';
-    for (const article of articles.slice(0, 10)) {
-      response += readText([article.title, article.summary_for_tts || article.summary || article.content].filter(Boolean).join('. ')) + '\\n';
+    // השמעה רציפה של כל הידיעות
+    const introPath = await getOrCreateIntroAudio();
+    let response = '';
+    if (fs.existsSync(introPath)) {
+      response += `read=${introPath.replace(process.cwd(), 'ivr2:')},1,2,yes,no\n`;
     }
-    response += `go_to_folder=ivr2:/1\\n`;
+    
+    for (const article of articles.slice(0, 10)) {
+      response += `read=${article.audio_file_path},1,2,yes,no\n`;
+    }
+    response += `go_to_folder=ivr2:/1\n`;
     
     res.type('text').send(response);
     
@@ -256,77 +279,6 @@ function validateYemotRequest(req, res, next) {
   next();
 }
 
-
-// --- נתיב אחיד: ניתן לחבר כל שלוחה לכל מצב באמצעות פרמטר mode ---
-// דוגמאות: /ivr?mode=news | /ivr?mode=archive | /ivr?mode=since-last
-router.get('/', async (req, res) => {
-  const mode = String(req.query.mode || req.query.action || 'news').toLowerCase();
-  const phone = req.query.ApiPhone || req.query.phone || 'unknown';
-  const pageNum = Math.max(0, parseInt(req.query.page, 10) || 0);
-
-  try {
-    let articles = [];
-
-    if (mode === 'news' || mode === 'latest') {
-      articles = await getLatestArticles(1, pageNum);
-    } else if (mode === 'archive') {
-      const params = [];
-      let where = 'WHERE is_deleted = false';
-      for (const key of ['year', 'month', 'day']) {
-        if (req.query[key]) {
-          params.push(Number(req.query[key]));
-          const column = key === 'year' ? 'YEAR' : key === 'month' ? 'MONTH' : 'DAY';
-          where += ` AND EXTRACT(${column} FROM published_at) = ${params.length}`;
-        }
-      }
-      const result = await db.query(
-        `SELECT id, title, summary_for_tts, summary, content FROM articles ${where}
-         ORDER BY published_at DESC LIMIT 1 OFFSET ${pageNum}`,
-        params
-      );
-      articles = result.rows;
-    } else if (mode === 'since-last') {
-      const listener = await getOrCreateListener(phone);
-      if (listener.last_listened_at) {
-        const result = await db.query(
-          `SELECT id, title, summary_for_tts, summary, content FROM articles
-           WHERE is_deleted = false AND ingested_at > $1
-           ORDER BY published_at DESC LIMIT 10`,
-          [listener.last_listened_at]
-        );
-        articles = result.rows;
-      } else {
-        articles = await getLatestArticles(5);
-      }
-    } else {
-      return res.status(400).type('text/plain; charset=utf-8')
-        .send(readText('סוג השלוחה אינו מוכר. יש לבדוק את פרמטר mode.'));
-    }
-
-    if (!articles.length) {
-      return res.type('text/plain; charset=utf-8')
-        .send(readText(mode === 'archive' ? 'אין ידיעות בארכיון' : 'אין כרגע ידיעות חדשות'));
-    }
-
-    const listener = await getOrCreateListener(phone);
-    const lines = [getIntroText()];
-    for (const article of articles.slice(0, mode === 'since-last' ? 10 : 1)) {
-      if (mode !== 'archive' && mode !== 'since-last') {
-        await recordListen(listener.id, article.id);
-      }
-      lines.push([article.title, article.summary_for_tts || article.summary || article.content]
-        .filter(Boolean).join('. '));
-    }
-
-    const response = lines.map(readText).join('\n');
-    return res.type('text/plain; charset=utf-8').send(response);
-  } catch (error) {
-    logger.error('listen', `שגיאה בנתיב השלוחה האחיד: ${error.message}`);
-    return res.status(500).type('text/plain; charset=utf-8')
-      .send(readText('אירעה תקלה זמנית בקו. נא לנסות שוב מאוחר יותר.'));
-  }
-});
-
 module.exports = router;
-module.exports.readText = readText;
+module.exports.getOrCreateIntroAudio = getOrCreateIntroAudio;
 module.exports.validateYemotRequest = validateYemotRequest;

@@ -151,3 +151,14 @@ module.exports = {
 if (require.main === module) {
   startWorker();
 }
+
+// === מהדורה יומית אוטומטית (Cron) ===
+cron.schedule('0 6,12,18 * * *', async () => {
+  try {
+    const { buildEdition } = require('../audio/edition-builder');
+    await buildEdition('daily');
+    logger.db.info('worker', 'מהדורה יומית נבנתה אוטומטית');
+  } catch (err) {
+    logger.db.error('worker', 'שגיאת מהדורה יומית: ' + err.message);
+  }
+});

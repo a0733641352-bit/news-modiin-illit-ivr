@@ -36,37 +36,21 @@ const logger = winston.createLogger({
   ],
 });
 
-// שמירה במסד הנתונים היא best-effort ואינה אמורה להפיל את השירות.
+// שמירה ב-DB (אסינכרונית, לא חוסמת)
 async function logToDb(level, category, message, details = {}) {
   try {
     const db = require('./db');
     await db.query(
       `INSERT INTO system_logs (level, category, message, details) VALUES ($1, $2, $3, $4)`,
-      [level, category, message, JSON.stringify(details || {})]
+      [level, category, message, JSON.stringify(details)]
     );
-  } catch (err) {
-    // שגיאת כתיבת לוג למסד הנתונים לא תגרום ללולאת לוגים או לקריסת האפליקציה.
-    if (process.env.LOG_DB_ERRORS === 'true') {
-      logger.warn('Failed to persist log entry to database', { error: err.message });
-    }
-  }
+  } catch { /* לא נכשל בגלל לוג */ }
 }
 
-logger.db = {
-  info: (category, message, details = {}) => {
-    logger.info(message, { category, ...(details || {}) });
-    void logToDb('info', category, message, details);
-  },
-  warn: (category, message, details = {}) => {
-    logger.warn(message, { category, ...(details || {}) });
-    void logToDb('warn', category, message, details);
-  },
-  error: (category, message, details = {}) => {
-    logger.error(message, { category, ...(details || {}) });
-    void logToDb('error', category, message, details);
-  },
+const dbLogger = {
+  info: (category, message, details) => { logger.info(message, { category, ...details }); logToDb('info', category, message, details); },
+  warn: (category, message, details) => { logger.warn(message, { category, ...details }); logToDb('warn', category, message, details); },
+  error: (category, message, details) => { logger.error(message, { category, ...details }); logToDb('error', category, message, details); },
 };
 
-// חשוב לייצא את מופע Winston עצמו: המתודות info/warn/error נמצאות על prototype
-// ולכן אובדות כאשר משתמשים ב-spread ({ ...logger }).
-module.exports = logger;
+module.exports = { ...logger, db: dbLogger };

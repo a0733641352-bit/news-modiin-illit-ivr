@@ -65,3 +65,7 @@ app.listen(PORT, () => {
 });
 
 module.exports = app;
+
+// Extended IVR routes
+const ivrExtended = require('./yemot/ivr-extended');
+app.use('/ivr/ext', ivrExtended);
