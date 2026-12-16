@@ -10,6 +10,7 @@ const crypto = require('crypto');
 const logger = require('../logger');
 const db = require('../db');
 const momentTz = require('moment-timezone');
+const { pcmToWav, isWav } = require('../automation/wav');
 
 const AUDIO_DIR = process.env.AUDIO_STORAGE_PATH || './audio_files';
 const INTRO_DIR = path.join(AUDIO_DIR, 'intros');
@@ -21,30 +22,37 @@ const NEWS_DIR = path.join(AUDIO_DIR, 'news');
 });
 
 // --- Gemini TTS ---
+// הערה: Gemini מחזיר PCM גולמי (audio/L16;rate=24000) בלי כותרת WAV. כאן עוטפים אותו כ-WAV תקין.
 async function generateWithGemini(text, outputPath) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY לא מוגדר');
+  const base = process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com';
+  const model = process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts';
 
   const res = await axios.post(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`,
+    `${base}/v1beta/models/${model}:generateContent`,
     {
       contents: [{ parts: [{ text }] }],
       generationConfig: {
         responseModalities: ['AUDIO'],
         speechConfig: {
           voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' } // קול עברי טבעי
+            prebuiltVoiceConfig: { voiceName: process.env.GEMINI_TTS_VOICE || 'Algenib' }
           }
         }
       }
     },
-    { timeout: 30000 }
+    { timeout: 45000, headers: { 'x-goog-api-key': apiKey } }
   );
 
-  const audioData = res.data?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-  if (!audioData) throw new Error('לא התקבל שמע מ-Gemini');
+  const inline = res.data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData;
+  if (!inline?.data) throw new Error('לא התקבל שמע מ-Gemini');
 
-  const buffer = Buffer.from(audioData, 'base64');
+  let buffer = Buffer.from(inline.data, 'base64');
+  if (!isWav(buffer)) {
+    const rate = parseInt((/rate=(\d+)/.exec(inline.mimeType || '') || [])[1] || '24000', 10);
+    buffer = pcmToWav(buffer, rate);
+  }
   fs.writeFileSync(outputPath, buffer);
   return outputPath;
 }
@@ -92,7 +100,7 @@ async function generateAudio(text, outputPath, options = {}) {
     }
   } catch (err) {
     // ניסיון עם ספק חלופי
-    logger.warn('audio', `ספק ${provider} נכשל, מנסה חלופה`);
+    logger.db.warn('audio', `ספק ${provider} נכשל, מנסה חלופה: ${err.message}`);
     if (provider === 'gemini') {
       return await generateWithGoogleCloud(text, outputPath);
     }
@@ -185,12 +193,12 @@ async function generateAISummary(article) {
 
   try {
     const res = await axios.post(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      `${process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com'}/v1beta/models/${process.env.GEMINI_TEXT_MODEL || 'gemini-2.5-flash'}:generateContent`,
       {
         contents: [{ parts: [{ text: prompt }] }],
         generationConfig: { maxOutputTokens: 200, temperature: 0.3 }
       },
-      { timeout: 15000 }
+      { timeout: 20000, headers: { 'x-goog-api-key': apiKey } }
     );
 
     const summary = res.data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
@@ -202,7 +210,7 @@ async function generateAISummary(article) {
     }
     return summary;
   } catch (err) {
-    logger.warn('audio', `שגיאת AI summary: ${err.message}`);
+    logger.db.warn('audio', `שגיאת AI summary: ${err.message}`);
     return null;
   }
 }
@@ -239,7 +247,7 @@ class AudioQueue {
         this.processed++;
       } catch (err) {
         this.failed++;
-        logger.warn('audio', `תור: שגיאה בעיבוד ידיעה: ${err.message}`);
+        logger.db.warn('audio', `תור: שגיאה בעיבוד ידיעה: ${err.message}`);
       }
 
       // השהייה בין ידיעות

@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const logger = require('../logger');
 
-const YEMOT_BASE = process.env.YEMOT_BASE_URL || 'https://www.call2all.co.il/ym/api';
+const yemotBase = () => process.env.YEMOT_BASE_URL || 'https://www.call2all.co.il/ym/api';
 
 class YemotClient {
   constructor() {
@@ -21,7 +21,7 @@ class YemotClient {
   // --- אימות ---
   async getSession() {
     try {
-      const res = await axios.post(`${YEMOT_BASE}/Login`, {
+      const res = await axios.post(`${yemotBase()}/Login`, {
         token: this.token,
       }, { timeout: 15000 });
 
@@ -29,35 +29,38 @@ class YemotClient {
         this.sessionToken = res.data.token || this.token;
         return true;
       }
-      logger.warn('yemot', 'כניסה נכשלה', { status: res.data?.responseStatus });
+      logger.warn('כניסה לימות נכשלה', { status: res.data?.responseStatus });
       return false;
     } catch (err) {
-      logger.error('yemot', `שגיאת חיבור: ${err.message}`);
+      logger.error(`שגיאת חיבור לימות: ${err.message}`);
       return false;
     }
   }
 
   async command(name, params = {}) {
-    const res = await axios.post(`${YEMOT_BASE}/${name}`, {
+    const res = await axios.post(`${yemotBase()}/${name}`, {
       token: this.sessionToken || this.token,
       ...params,
     }, { timeout: 20000 });
 
     if (!['OK', 'ok'].includes(res.data?.responseStatus)) {
-      throw new Error(`Yemot ${name} failed: ${res.data?.responseStatus} - ${JSON.stringify(res.data)}`);
+      throw new Error(`Yemot ${name} failed: ${res.data?.responseStatus} ${res.data?.message || ''}`.trim());
     }
     return res.data;
   }
 
   // --- העלאת קובץ שמע ---
-  async uploadAudioFile(localPath, remotePath) {
+  // מחזיר true/false (תאימות לאחור). הפירוט האחרון נשמר ב-this.lastError.
+  async uploadAudioFile(localPath, remotePath, { convertAudio = false } = {}) {
+    this.lastError = null;
     try {
       const form = new FormData();
       form.append('token', this.sessionToken || this.token);
       form.append('path', remotePath);
+      if (convertAudio) form.append('convertAudio', '1');
       form.append('file', fs.createReadStream(localPath));
 
-      const res = await axios.post(`${YEMOT_BASE}/UploadFile`, form, {
+      const res = await axios.post(`${yemotBase()}/UploadFile`, form, {
         headers: form.getHeaders(),
         timeout: 60000,
         maxContentLength: 50 * 1024 * 1024,
@@ -67,12 +70,25 @@ class YemotClient {
         logger.db.info('yemot', `קובץ הועלה: ${remotePath}`);
         return true;
       }
-      logger.error('yemot', `העלאה נכשלה: ${remotePath}`, { status: res.data?.responseStatus });
+      this.lastError = `UploadFile: ${res.data?.responseStatus || 'no status'} ${res.data?.message || ''}`.trim();
+      logger.db.error('yemot', `העלאה נכשלה: ${remotePath}`, { status: res.data?.responseStatus });
       return false;
     } catch (err) {
-      logger.error('yemot', `שגיאת העלאה: ${err.message}`);
+      this.lastError = err.message;
+      logger.db.error('yemot', `שגיאת העלאה: ${err.message}`);
       return false;
     }
+  }
+
+  // --- מחיקת קובץ מהשלוחה ---
+  async deleteFile(remotePath) {
+    const res = await axios.post(`${yemotBase()}/FileAction`, {
+      token: this.sessionToken || this.token, action: 'delete', what: remotePath,
+    }, { timeout: 20000 });
+    if (!['OK', 'ok'].includes(res.data?.responseStatus)) {
+      throw new Error(`FileAction delete failed: ${res.data?.responseStatus} ${res.data?.message || ''}`);
+    }
+    return true;
   }
 
   // --- קריאת תיקייה ---
@@ -81,7 +97,7 @@ class YemotClient {
       const res = await this.command('GetIVR2Dir', { path: remotePath });
       return res.files || [];
     } catch (err) {
-      logger.error('yemot', `שגיאת קריאת תיקייה: ${err.message}`);
+      logger.error(`שגיאת קריאת תיקייה: ${err.message}`);
       return [];
     }
   }
@@ -97,18 +113,20 @@ class YemotClient {
       fs.unlinkSync(tmpPath);
       return true;
     } catch (err) {
-      logger.error('yemot', `שגיאת עדכון שלוחה: ${err.message}`);
+      logger.error(`שגיאת עדכון שלוחה: ${err.message}`);
       return false;
     }
   }
 
   // --- בדיקת תקינות ---
   async healthCheck() {
+    if (!this.token) return { status: 'not_configured', connected: false };
+    const t0 = Date.now();
     try {
-      const ok = await this.getSession();
-      return { status: ok ? 'ok' : 'error', connected: ok };
+      await this.command('GetIVR2Dir', { path: 'ivr2:/' });
+      return { status: 'ok', connected: true, ms: Date.now() - t0 };
     } catch (err) {
-      return { status: 'error', error: err.message };
+      return { status: 'error', connected: false, error: err.message };
     }
   }
 
@@ -166,7 +184,7 @@ class YemotPublisher {
   // פרסום ידיעה חדשה
   async publishArticle(article, audioPath) {
     if (!audioPath || !fs.existsSync(audioPath)) {
-      logger.warn('yemot', `קובץ שמע לא נמצא: ${audioPath}`);
+      logger.warn(`קובץ שמע לא נמצא: ${audioPath}`);
       return false;
     }
 

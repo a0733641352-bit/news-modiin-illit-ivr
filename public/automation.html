@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מרכז האוטומציות - מודיעין עילית אונליין</title>
+<style>
+  :root { --bg:#f4f6fa; --card:#fff; --ink:#1c2430; --mute:#6b7685; --ok:#1a8f4c; --bad:#c62f2f; --warn:#b7791f; --line:#e3e8ef; --brand:#1d4e89; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,"Segoe UI",Arial,sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--brand); color:#fff; padding:14px 20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; }
+  header h1 { margin:0; font-size:20px; }
+  header a { color:#cfe0f5; font-size:14px; }
+  main { max-width:1200px; margin:0 auto; padding:16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .card h3 { margin:0 0 6px; font-size:13px; color:var(--mute); font-weight:600; }
+  .big { font-size:24px; font-weight:700; }
+  .sub { font-size:12px; color:var(--mute); margin-top:4px; word-break:break-word; }
+  .ok { color:var(--ok); } .bad { color:var(--bad); } .warn { color:var(--warn); }
+  section { margin-top:22px; }
+  section > h2 { font-size:16px; margin:0 0 8px; }
+  table { width:100%; border-collapse:collapse; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden; font-size:13px; }
+  th, td { padding:8px 10px; text-align:right; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { background:#eef2f8; font-weight:600; }
+  .scroll { overflow-x:auto; }
+  button { font:inherit; padding:7px 12px; border:1px solid var(--brand); background:var(--brand); color:#fff; border-radius:7px; cursor:pointer; }
+  button.sec { background:#fff; color:var(--brand); }
+  button.danger { background:var(--bad); border-color:var(--bad); }
+  button:disabled { opacity:.5; cursor:wait; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .alert { background:#fff4e5; border:1px solid #f1c27d; color:#7a4b00; padding:10px 12px; border-radius:8px; margin-bottom:8px; font-size:13px; }
+  .pill { display:inline-block; padding:2px 8px; border-radius:20px; font-size:12px; background:#eef2f8; }
+  .pill.ok { background:#e3f6ea; } .pill.bad { background:#fde8e8; } .pill.warn { background:#fff4e5; }
+  #login { max-width:340px; margin:80px auto; }
+  input { font:inherit; padding:8px; width:100%; border:1px solid var(--line); border-radius:7px; margin:8px 0; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:12px; direction:ltr; text-align:left; }
+  pre { margin:0; white-space:pre-wrap; word-break:break-word; font-size:11px; max-width:420px; direction:ltr; text-align:left; }
+</style>
+</head>
+<body>
+<header><h1>מרכז האוטומציות · מודיעין עילית אונליין</h1><a href="/">← ללוח הבקרה הראשי</a></header>
+
+<div id="login" class="card">
+  <h3>כניסה למנהל</h3>
+  <input id="pw" type="password" placeholder="סיסמת מנהל (ADMIN_SECRET_KEY)" autocomplete="current-password">
+  <button id="loginBtn">כניסה</button>
+  <div id="loginErr" class="sub bad"></div>
+</div>
+
+<main id="app" hidden>
+  <div id="alerts"></div>
+  <div class="bar">
+    <button data-act="scan">▶ סריקה ידנית</button>
+    <button data-act="health" class="sec">בדיקת מערכת</button>
+    <button data-act="repair" class="sec">ניסיון תיקון תקלה</button>
+    <button data-act="archive" class="sec">סנכרון הארכיון</button>
+    <button data-act="retry" class="sec">נסה שוב העלאות שנכשלו</button>
+    <button data-act="intro" class="sec">רענון פתיח שעה</button>
+    <button data-act="probe" class="sec">אבחון אתר המקור</button>
+    <button id="refresh" class="sec">↻ רענון</button>
+  </div>
+  <div id="cards" class="grid"></div>
+
+  <section><h2>משימות ותזמון</h2><div class="scroll"><table id="tasks"></table></div></section>
+  <section><h2>קבצי שמע בשלוחת ימות המשיח</h2><div id="audioSummary" class="sub"></div>
+    <div class="scroll"><table id="audio"></table></div></section>
+  <section><h2>היסטוריית פעולות</h2><div class="scroll"><table id="runs"></table></div></section>
+  <section><h2>היסטוריית תקלות</h2><div class="scroll"><table id="faults"></table></div></section>
+  <section><h2>לוגים</h2>
+    <div class="bar"><button class="sec" data-log="">הכול</button><button class="sec" data-log="error">שגיאות</button><button class="sec" data-log="warn">אזהרות</button></div>
+    <div class="scroll"><table id="logs"></table></div></section>
+  <section id="probeBox" hidden><h2>אבחון אתר המקור</h2><pre id="probeOut" class="card"></pre></section>
+</main>
+
+<script>
+let token = sessionStorage.getItem('adm') || '';
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const t = d => d ? new Date(d).toLocaleString('he-IL', { timeZone:'Asia/Jerusalem' }) : '—';
+const dur = ms => ms == null ? '—' : ms < 1000 ? ms + 'ms' : (ms/1000).toFixed(1) + 's';
+const pill = s => `<span class="pill ${s==='ok'||s==='uploaded'?'ok':s==='error'||s==='timeout'||s==='failed'?'bad':'warn'}">${esc(s)}</span>`;
+let logLevel = '';
+
+async function api(path, opts = {}) {
+  const r = await fetch('/api/admin/automation' + path, { ...opts, headers: { 'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+  if (r.status === 401) { sessionStorage.removeItem('adm'); location.reload(); throw new Error('נדרשת כניסה'); }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'שגיאה ' + r.status);
+  return data;
+}
+
+async function login() {
+  $('#loginErr').textContent = '';
+  const r = await fetch('/api/admin/login', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ username:'admin', password: $('#pw').value }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $('#loginErr').textContent = d.error || 'כניסה נכשלה'; return; }
+  token = d.token; sessionStorage.setItem('adm', token); init();
+}
+$('#loginBtn').onclick = login;
+$('#pw').addEventListener('keydown', e => e.key === 'Enter' && login());
+
+function card(title, big, sub, cls = '') { return `<div class="card"><h3>${esc(title)}</h3><div class="big ${cls}">${big}</div><div class="sub">${sub || ''}</div></div>`; }
+
+async function load() {
+  const [o, tasks, runs, faults, logs] = await Promise.all([
+    api('/overview'), api('/tasks'), api('/runs?limit=40'), api('/faults?limit=30'), api('/logs?limit=60' + (logLevel ? '&level=' + logLevel : '')),
+  ]);
+  const alerts = [];
+  if (o.database.status !== 'ok') alerts.push('מסד הנתונים לא מגיב');
+  if (o.automation.schedulerDbDown) alerts.push('מנהל המשימות לא מצליח להתחבר למסד הנתונים');
+  if (o.watch?.status === 'error') alerts.push(o.watch.error);
+  if (o.spoolPending) alerts.push(`${o.spoolPending} ידיעות ממתינות בתור זמני לשמירה במסד הנתונים`);
+  $('#alerts').innerHTML = alerts.map(a => `<div class="alert">⚠ ${esc(a)}</div>`).join('');
+
+  const sc = o.scan, ar = o.articles, ivr = o.ivr, api_ = o.externalApis;
+  $('#cards').innerHTML = [
+    card('מצב האוטומציות', `${o.automation.enabled}/${o.automation.tasksTotal} פעילות`, o.automation.paused ? `${o.automation.paused} מושהות` : 'הכול פעיל', o.automation.paused ? 'warn' : 'ok'),
+    card('סריקת חדשות', sc.lastStatus === 'ok' ? 'תקינה' : esc(sc.lastStatus || '—'), `אחרונה: ${t(sc.lastSuccessAt)}<br>הבאה: ${t(sc.nextRunAt)}`, sc.lastStatus === 'ok' ? 'ok' : 'bad'),
+    card('ידיעות שנאספו (24 שעות)', ar.collectedLast24h, `עודכנו: ${ar.updatedLast24h}`),
+    card('ידיעות בארכיון', ar.archived, `סה״כ רשומות: ${ar.total} · תוכן מלא: ${ar.fullContent}`),
+    card('שגיאות (24 שעות)', o.errors.failedRuns24h, `מתוך ${o.errors.automationRuns24h} הרצות`, o.errors.failedRuns24h ? 'bad' : 'ok'),
+    card('מסד נתונים', o.database.status === 'ok' ? 'תקין' : 'שגיאה', `השהיה: ${o.database.latencyMs ?? '—'}ms`, o.database.status === 'ok' ? 'ok' : 'bad'),
+    card('שרת', 'פעיל', `זמן פעילות: ${Math.round(o.server.uptimeSeconds/60)} דק׳ · זיכרון ${o.server.rssMb}MB`, 'ok'),
+    card('שירותים חיצוניים', api_ ? esc(api_.status) : '—', api_ ? `נבדק: ${t(api_.checkedAt)}` : 'טרם נבדק', api_?.status === 'ok' ? 'ok' : api_ ? 'bad' : ''),
+    card('קבצי שמע בשלוחה', ivr.byStatus.uploaded || 0, `ממתינים: ${ivr.byStatus.pending || 0} · נכשלו: ${ivr.byStatus.failed || 0}`, ivr.byStatus.failed ? 'bad' : ''),
+  ].join('');
+
+  $('#tasks').innerHTML = '<tr><th>משימה</th><th>מצב</th><th>מרווח (שניות)</th><th>הרצה אחרונה</th><th>הבאה</th><th>משך</th><th>הרצות/כשלים</th><th>פעולות</th></tr>' +
+    tasks.map(x => `<tr><td><b>${esc(x.name)}</b><div class="sub">${esc(x.description)}</div>${x.last_error ? `<div class="sub bad">${esc(x.last_error).slice(0,160)}</div>` : ''}</td>
+      <td>${x.running ? '<span class="pill warn">רצה</span>' : pill(x.last_status || '—')} ${x.enabled ? '' : '<span class="pill warn">מושהית</span>'}</td>
+      <td><input style="width:90px" type="number" min="30" value="${x.interval_seconds}" data-int="${esc(x.name)}"></td>
+      <td>${t(x.last_finished_at)}</td><td>${x.enabled ? t(x.next_run_at) : '—'}</td><td>${dur(x.last_duration_ms)}</td><td>${x.run_count} / ${x.fail_count}</td>
+      <td><button class="sec" data-run="${esc(x.name)}">הרץ</button> <button class="sec" data-toggle="${esc(x.name)}" data-en="${x.enabled}">${x.enabled ? 'השהה' : 'הפעל'}</button></td></tr>`).join('');
+
+  const au = await api('/audio?limit=40');
+  $('#audioSummary').textContent = `ממתינות ליצירת שמע: ${au.awaitingAudio} · פתיח אחרון: ${t(au.intro.uploadedAt)} ${au.intro.text ? '("' + au.intro.text + '")' : ''} · ימות מוגדר: ${au.configured ? 'כן' : 'לא (YEMOT_TOKEN חסר)'}`;
+  $('#audio').innerHTML = '<tr><th>מצב</th><th>תיקייה</th><th>קובץ</th><th>ידיעה</th><th>ניסיונות</th><th>שגיאה / הועלה</th></tr>' +
+    [...au.waitingUpload.map(x => `<tr><td>${pill(x.status)}</td><td>${esc(x.folder_key)}</td><td class="mono">${esc(x.remote_path)}</td><td>${esc(x.title)}</td><td>${x.attempts}</td><td>${esc(x.last_error || '')}</td></tr>`),
+     ...au.recentlyUploaded.map(x => `<tr><td>${pill('uploaded')}</td><td>${esc(x.folder_key)}</td><td class="mono">${esc(x.remote_path)}</td><td>${esc(x.title)}</td><td></td><td>${t(x.uploaded_at)}</td></tr>`)].join('');
+
+  $('#runs').innerHTML = '<tr><th>זמן</th><th>משימה</th><th>הפעלה</th><th>ניסיון</th><th>תוצאה</th><th>משך</th><th>פרטים</th></tr>' +
+    runs.map(r => `<tr><td>${t(r.started_at)}</td><td>${esc(r.task_name)}</td><td>${esc(r.trigger)}</td><td>${r.attempt}</td><td>${pill(r.status)}</td><td>${dur(r.duration_ms)}</td><td><pre>${esc(r.error || JSON.stringify(r.result || {}).slice(0, 300))}</pre></td></tr>`).join('');
+  $('#faults').innerHTML = '<tr><th>זמן</th><th>משימה</th><th>סוג</th><th>הודעת שגיאה</th></tr>' +
+    (faults.map(r => `<tr><td>${t(r.started_at)}</td><td>${esc(r.task_name)}</td><td>${pill(r.status)}</td><td><pre>${esc(r.error)}</pre></td></tr>`).join('') || '<tr><td colspan="4">אין תקלות 🎉</td></tr>');
+  $('#logs').innerHTML = '<tr><th>זמן</th><th>רמה</th><th>קטגוריה</th><th>הודעה</th></tr>' +
+    logs.map(l => `<tr><td>${t(l.created_at)}</td><td>${pill(l.level === 'info' ? 'ok' : l.level === 'warn' ? 'warn' : 'error')}</td><td>${esc(l.category)}</td><td>${esc(l.message)}</td></tr>`).join('');
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const run = async fn => { b.disabled = true; try { const r = await fn(); if (r !== undefined) alert(typeof r === 'string' ? r : JSON.stringify(r, null, 1).slice(0, 1500)); } catch (err) { alert('שגיאה: ' + err.message); } b.disabled = false; load().catch(() => {}); };
+  if (b.dataset.run) return run(() => api(`/tasks/${b.dataset.run}/run`, { method:'POST' }).then(() => 'המשימה התחילה'));
+  if (b.dataset.toggle) return run(() => api(`/tasks/${b.dataset.toggle}/${b.dataset.en === 'true' ? 'disable' : 'enable'}`, { method:'POST' }).then(() => undefined));
+  if (b.dataset.log !== undefined) { logLevel = b.dataset.log; return load(); }
+  if (b.id === 'refresh') return load();
+  const act = b.dataset.act;
+  if (act === 'scan') return run(() => api('/tasks/scan_news/run?wait=true', { method:'POST' }));
+  if (act === 'health') return run(() => api('/health-check', { method:'POST' }));
+  if (act === 'repair') { if (!confirm('להריץ בדיקת DB, שלמות ארכיון, העלאת שמע וסריקה? (לא נמחק שום מידע)')) return; return run(() => api('/repair', { method:'POST' })); }
+  if (act === 'archive') return run(() => api('/archive/sync', { method:'POST' }).then(() => 'סנכרון הארכיון התחיל'));
+  if (act === 'retry') return run(() => api('/audio/retry-failed', { method:'POST' }));
+  if (act === 'intro') return run(() => api('/audio/refresh-intro', { method:'POST' }));
+  if (act === 'probe') { b.disabled = true; try { $('#probeBox').hidden = false; $('#probeOut').textContent = 'בודק...'; $('#probeOut').textContent = JSON.stringify(await api('/probe-source'), null, 2); } catch (err) { $('#probeOut').textContent = err.message; } b.disabled = false; }
+});
+document.addEventListener('change', async e => {
+  const el = e.target.closest('[data-int]'); if (!el) return;
+  try { await api(`/tasks/${el.dataset.int}/interval`, { method:'PUT', body:{ seconds:Number(el.value) } }); load(); } catch (err) { alert(err.message); load(); }
+});
+
+function init() { $('#login').hidden = true; $('#app').hidden = false; load().catch(err => alert(err.message)); setInterval(() => load().catch(() => {}), 30000); }
+if (token) init();
+</script>
+</body>
+</html>

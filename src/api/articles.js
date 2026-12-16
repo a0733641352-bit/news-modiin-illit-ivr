@@ -3,7 +3,7 @@ const router = express.Router();
 const db = require('../db');
 
 router.get('/', async (req, res) => {
-  const { page = 0, limit = 20, category, neighborhood, emergency } = req.query;
+  const { page = 0, limit = 20, category, neighborhood, emergency, date, from, to } = req.query;
   
   let where = 'WHERE a.is_deleted = false';
   const params = [];
@@ -11,8 +11,13 @@ router.get('/', async (req, res) => {
   if (category) { params.push(category); where += ` AND a.category = $${params.length}`; }
   if (neighborhood) { params.push(neighborhood); where += ` AND a.neighborhood = $${params.length}`; }
   if (emergency === 'true') where += ' AND a.is_emergency = true';
+  const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ''));
+  if (isDay(date)) { params.push(date); where += ` AND a.published_date = $${params.length}`; }
+  if (isDay(from)) { params.push(from); where += ` AND a.published_date >= $${params.length}`; }
+  if (isDay(to)) { params.push(to); where += ` AND a.published_date <= $${params.length}`; }
   
-  params.push(parseInt(limit), parseInt(page) * parseInt(limit));
+  const lim = Math.min(Math.max(parseInt(limit) || 20, 1), 200);
+  params.push(lim, (parseInt(page) || 0) * lim);
   
   const result = await db.query(
     `SELECT a.id, a.title, a.summary, a.source_name, a.category, a.neighborhood,

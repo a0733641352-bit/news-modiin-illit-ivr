@@ -4,11 +4,20 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const logger = require('../logger');
-const { scanAllSources, runHistoricalImport } = require('../scrapers/scraper-engine');
+const rateLimit = require('express-rate-limit');
+const crypto = require('crypto');
 const { audioQueue } = require('../audio/tts-engine');
 const { yemotClient } = require('../yemot/yemot-client');
 
-const JWT_SECRET = process.env.ADMIN_SECRET_KEY || 'change-me-in-production';
+// אין ברירת מחדל סודית בקוד: בלי ADMIN_SECRET_KEY לא ניתן להיכנס לממשק הניהול.
+const adminKey = () => process.env.ADMIN_SECRET_KEY || '';
+const jwtSecret = () => process.env.JWT_SECRET || adminKey();
+const safeEqual = (a, b) => {
+  const x = crypto.createHash('sha256').update(String(a)).digest();
+  const y = crypto.createHash('sha256').update(String(b)).digest();
+  return crypto.timingSafeEqual(x, y);
+};
+const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: 'יותר מדי ניסיונות כניסה, נסה שוב מאוחר יותר' } });
 
 // === אימות ===
 function authMiddleware(req, res, next) {
@@ -16,7 +25,8 @@ function authMiddleware(req, res, next) {
   if (!token) return res.status(401).json({ error: 'נדרש אימות' });
   
   try {
-    req.admin = jwt.verify(token, JWT_SECRET);
+    if (!jwtSecret()) return res.status(503).json({ error: 'ADMIN_SECRET_KEY לא הוגדר בשרת' });
+    req.admin = jwt.verify(token, jwtSecret());
     next();
   } catch {
     res.status(401).json({ error: 'טוקן לא תקין' });
@@ -24,16 +34,17 @@ function authMiddleware(req, res, next) {
 }
 
 // === כניסה ===
-router.post('/login', async (req, res) => {
-  const { username, password } = req.body;
-  
-  // אימות פשוט - שם משתמש ומפתח סביבה
-  if (username !== 'admin' || password !== process.env.ADMIN_SECRET_KEY) {
-    logger.warn('admin', 'ניסיון כניסה כושל', { username, ip: req.ip });
+router.post('/login', loginLimiter, async (req, res) => {
+  const { username, password } = req.body || {};
+  if (adminKey().length < 8) return res.status(503).json({ error: 'ADMIN_SECRET_KEY לא הוגדר (או קצר מ-8 תווים) בשרת' });
+
+  // אימות פשוט - שם משתמש ומפתח סביבה (השוואה בטוחה מפני תזמון)
+  if (username !== 'admin' || !safeEqual(password ?? '', adminKey())) {
+    logger.warn('ניסיון כניסה כושל לממשק הניהול', { ip: req.ip });
     return res.status(401).json({ error: 'פרטי כניסה שגויים' });
   }
   
-  const token = jwt.sign({ username }, JWT_SECRET, { expiresIn: '8h' });
+  const token = jwt.sign({ username }, jwtSecret(), { expiresIn: '8h' });
   res.json({ success: true, token });
 });
 
@@ -228,7 +239,7 @@ router.get('/logs', authMiddleware, async (req, res) => {
 
 // === סריקה כוללת ===
 router.post('/scan-all', authMiddleware, async (req, res) => {
-  scanAllSources().then(results => {
+  require('../workers/newsWorker').scanAllSources().then(results => {
     logger.db.info('admin', 'סריקה כוללת הושלמה', { sources: results.length });
   });
   res.json({ success: true, message: 'סריקה כוללת התחילה ברקע' });
@@ -250,4 +261,8 @@ router.get('/stats', authMiddleware, async (req, res) => {
   res.json(result.rows[0]);
 });
 
+// === מרכז האוטומציות ===
+router.use('/automation', authMiddleware, require('./automation'));
+
 module.exports = router;
+module.exports.authMiddleware = authMiddleware;

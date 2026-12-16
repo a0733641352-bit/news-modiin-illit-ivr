@@ -19,6 +19,21 @@ services:
         value: Asia/Jerusalem
       - key: RUN_WORKER
         value: "true"
+      # הדיסק מחובר ב-/var/data/audio - בלי זה קבצי השמע והתור הזמני נעלמים בכל פריסה
+      - key: AUDIO_STORAGE_PATH
+        value: /var/data/audio
+      - key: LOG_DIR
+        value: /var/data/audio/logs
+      - key: ADMIN_SECRET_KEY
+        sync: false
+      - key: YEMOT_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: YEMOT_NEWS_PATH
+        value: "ivr2:/1"
+      - key: YEMOT_ARCHIVE_PATH
+        value: "ivr2:/2"
     disk:
       name: audio-storage
       mountPath: /var/data/audio

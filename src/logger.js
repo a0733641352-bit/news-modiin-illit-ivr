@@ -5,9 +5,21 @@ const fs = require('fs');
 const logDir = process.env.LOG_DIR || './logs';
 if (!fs.existsSync(logDir)) fs.mkdirSync(logDir, { recursive: true });
 
+// הסתרת סיסמאות/טוקנים בכל מה שנכתב ללוג (כתובות חיבור ל-DB, טוקן ימות, מפתחות API)
+const redact = winston.format(info => {
+  const scrub = v => typeof v === 'string'
+    ? v.replace(/(postgres(?:ql)?:\/\/[^:\s]+:)[^@\s]+@/gi, '$1***@')
+       .replace(/(token|password|apikey|api_key|key)=([^&\s"']+)/gi, '$1=***')
+    : v;
+  info.message = scrub(info.message);
+  if (info.stack) info.stack = scrub(info.stack);
+  return info;
+});
+
 const logger = winston.createLogger({
   level: process.env.LOG_LEVEL || 'info',
   format: winston.format.combine(
+    redact(),
     winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
     winston.format.errors({ stack: true }),
     winston.format.json()
@@ -39,6 +51,7 @@ const logger = winston.createLogger({
 // שמירה ב-DB (אסינכרונית, לא חוסמת)
 async function logToDb(level, category, message, details = {}) {
   try {
+    message = String(message).replace(/(postgres(?:ql)?:\/\/[^:\s]+:)[^@\s]+@/gi, '$1***@').replace(/(token|password|apikey|key)=([^&\s"']+)/gi, '$1=***');
     const db = require('./db');
     await db.query(
       `INSERT INTO system_logs (level, category, message, details) VALUES ($1, $2, $3, $4)`,
@@ -53,4 +66,6 @@ const dbLogger = {
   error: (category, message, details) => { logger.error(message, { category, ...details }); logToDb('error', category, message, details); },
 };
 
-module.exports = { ...logger, db: dbLogger };
+// חשוב: לא להשתמש ב-{...logger} - פעולת spread מאבדת את info/warn/error של winston (הם על ה-prototype)
+logger.db = dbLogger;
+module.exports = logger;

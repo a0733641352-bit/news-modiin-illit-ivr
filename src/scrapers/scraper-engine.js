@@ -130,7 +130,7 @@ async function saveArticle(article, sourceId) {
       article.publishedDate || new Date().toISOString().split('T')[0],
       article.imageUrl || null,
       article.content ? 'full' : 'title_only',
-      JSON.stringify([article.url]),
+      [article.url],
     ]
   );
 
@@ -408,6 +408,12 @@ function getScraperForSource(source) {
 
 // --- סריקת מקור בודד ---
 async function scanSource(source) {
+  if (source.source_type === 'hadashot') {
+    const { scanHadashot } = require('../automation/hadashot');
+    const stats = await scanHadashot(source);
+    return { sourceId: source.id, sourceName: source.name, articlesFound: stats.discovered, articlesCreated: stats.created,
+      articlesUpdated: stats.updated, duplicates: stats.unchanged + stats.duplicate_content, errors: stats.failed, duration: stats.durationMs };
+  }
   const startTime = Date.now();
   logger.db.info('scrape', `מתחיל סריקה: ${source.name}`);
   
@@ -573,6 +579,8 @@ async function getSitemapUrls(baseUrl) {
 }
 
 module.exports = {
+  detectCategory,
+  detectNeighborhood,
   scanSource,
   saveArticle,
   runHistoricalImport,

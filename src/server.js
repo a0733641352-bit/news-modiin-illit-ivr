@@ -3,6 +3,7 @@
  */
 
 require('dotenv').config();
+require('express-async-errors');   // שגיאה אסינכרונית בנתיב = תשובת 500, לא קריסת תהליך
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -10,6 +11,10 @@ const rateLimit = require('express-rate-limit');
 const path = require('path');
 const logger = require('./logger');
 const db = require('./db');
+
+// רשת ביטחון: כשל לא מטופל לא מפיל את השרת (נרשם ללוג)
+process.on('unhandledRejection', err => logger.error(`unhandledRejection: ${err && err.stack || err}`));
+process.on('uncaughtException', err => logger.error(`uncaughtException: ${err && err.stack || err}`));
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -35,6 +40,7 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/articles', articlesRoutes);
 app.use('/api/sources', sourcesRoutes);
 app.use('/ivr', ivrRoutes); // ימות המשיח
+app.use('/ivr/ext', require('./yemot/ivr-extended'));
 
 // === Health Check ===
 app.get('/health', async (req, res) => {
@@ -53,10 +59,17 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, '../public/index.html'));
 });
 
+// === טיפול בשגיאות (אחרון) ===
+app.use((err, req, res, next) => {
+  logger.error(`שגיאת בקשה ${req.method} ${req.path}: ${err.message}`);
+  if (res.headersSent) return next(err);
+  res.status(500).json({ error: 'שגיאת שרת' });
+});
+
 // === הפעלת Worker ===
 if (process.env.RUN_WORKER !== 'false') {
   const { startWorker } = require('./workers/newsWorker');
-  startWorker();
+  startWorker().catch(err => logger.error(`הפעלת ה-worker נכשלה: ${err.message}`));
 }
 
 // === הפעלת שרת ===
@@ -66,6 +79,3 @@ app.listen(PORT, () => {
 
 module.exports = app;
 
-// Extended IVR routes
-const ivrExtended = require('./yemot/ivr-extended');
-app.use('/ivr/ext', ivrExtended);
